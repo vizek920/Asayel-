@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>معركة — لعبة الفرق</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#06090f;--card:#0e1828;--card2:#111f33;
+  --r:#e94560;--g:#0f9b8e;--gold:#d4a843;--purple:#7c5cbf;
+  --muted:#6a7d9a;--text:#dce8ff;--border:rgba(180,150,80,.18);
+  --topo-color:rgba(180,140,60,.13);
+}
+html,body{min-height:100%;background:var(--bg);color:var(--text);font-family:'Tajawal',sans-serif;overflow-x:hidden}
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    repeating-radial-gradient(ellipse 900px 500px at 30% 40%, transparent 0,transparent 38px, var(--topo-color) 39px, transparent 40px),
+    repeating-radial-gradient(ellipse 700px 400px at 70% 60%, transparent 0,transparent 28px, var(--topo-color) 29px, transparent 30px),
+    repeating-radial-gradient(ellipse 1100px 600px at 50% 20%, transparent 0,transparent 50px, var(--topo-color) 51px, transparent 52px),
+    repeating-radial-gradient(ellipse 600px 350px at 80% 80%, transparent 0,transparent 22px, var(--topo-color) 23px, transparent 24px),
+    repeating-radial-gradient(ellipse 800px 450px at 15% 70%, transparent 0,transparent 32px, var(--topo-color) 33px, transparent 34px);
+  background-size:100% 100%;
+}
+body::after{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 60% 50% at 25% 35%, rgba(180,130,40,.06) 0%, transparent 70%),
+             radial-gradient(ellipse 50% 40% at 75% 65%, rgba(100,80,200,.05) 0%, transparent 70%);
+}
+.page{display:none;position:relative;z-index:1;min-height:100vh}
+.page.active{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+
+/* ══ SETUP ══ */
+.logo-wrap{text-align:center;margin-bottom:32px}
+.logo{font-size:68px;font-weight:900;letter-spacing:-3px;line-height:1;
+  background:linear-gradient(135deg,#d4a843 0%,#f0c060 40%,#b8860b 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo-sub{font-size:15px;color:var(--muted);letter-spacing:3px;margin-top:4px}
+.setup-box{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:28px;width:100%;max-width:720px;margin-bottom:16px}
+.setup-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.team-section{border-radius:14px;padding:18px}
+.team-section.t1{background:rgba(233,69,96,.06);border:1px solid rgba(233,69,96,.2)}
+.team-section.t2{background:rgba(15,155,142,.06);border:1px solid rgba(15,155,142,.2)}
+.team-lbl{font-size:12px;font-weight:700;letter-spacing:2px;margin-bottom:14px;text-transform:uppercase}
+.t1 .team-lbl{color:var(--r)}.t2 .team-lbl{color:var(--g)}
+.flabel{font-size:12px;color:var(--muted);margin-bottom:5px;margin-top:12px}
+.finp{width:100%;background:#080f1a;border:1px solid rgba(255,255,255,.08);border-radius:9px;
+  padding:10px 14px;color:var(--text);font-family:'Tajawal',sans-serif;font-size:14px;outline:none;transition:.2s}
+.finp:focus{border-color:rgba(212,168,67,.4)}
+.setup-settings{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+.setting-item{background:#080f1a;border-radius:12px;padding:14px;border:1px solid rgba(255,255,255,.06)}
+.setting-lbl{font-size:12px;color:var(--muted);margin-bottom:8px}
+.setting-val{font-size:24px;font-weight:800;color:var(--gold);text-align:center;margin-bottom:8px}
+.stepper{display:flex;gap:8px;justify-content:center}
+.step-btn{width:36px;height:36px;border:1px solid rgba(255,255,255,.1);border-radius:8px;
+  background:rgba(255,255,255,.04);color:var(--text);font-size:18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-family:'Tajawal',sans-serif;transition:.15s}
+.step-btn:hover{background:rgba(212,168,67,.15);border-color:var(--gold);color:var(--gold)}
+.start-btn{width:100%;max-width:720px;padding:18px;border:none;border-radius:14px;
+  background:linear-gradient(135deg,#d4a843,#b8860b);color:#fff;font-family:'Tajawal',sans-serif;
+  font-size:20px;font-weight:800;cursor:pointer;letter-spacing:.5px;transition:.2s}
+.start-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+
+/* ══ GAME ══ */
+#gameScreen{min-height:100vh;display:none;flex-direction:column;position:relative;z-index:1;padding:14px}
+#gameScreen.active{display:flex}
+.game-layout{display:grid;grid-template-columns:220px 1fr 220px;gap:14px;flex:1}
+.tpanel{background:var(--card);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.tpanel.t1{border-top:3px solid var(--r)}.tpanel.t2{border-top:3px solid var(--g)}
+.tp-name{font-size:15px;font-weight:800}
+.tp-pts{font-size:44px;font-weight:900;line-height:1}
+.tp-pts.c1{color:var(--r)}.tp-pts.c2{color:var(--g)}
+.tp-pts.negative{color:#ff6b6b !important}
+.tp-leader{font-size:12px;color:var(--muted);margin-top:2px}
+.tp-target{font-size:11px;color:var(--muted);margin-top:4px;background:#080f1a;padding:6px 10px;border-radius:7px;text-align:center}
+.cards-lbl{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1px;margin-top:10px;margin-bottom:4px}
+.card-slot{background:#080f1a;border:1px solid rgba(255,255,255,.06);border-radius:8px;
+  padding:8px 10px;font-size:12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.card-use{font-size:11px;background:rgba(212,168,67,.15);border:1px solid rgba(212,168,67,.3);
+  color:var(--gold);padding:3px 9px;border-radius:5px;cursor:pointer;font-family:'Tajawal',sans-serif}
+.card-buy{background:#080f1a;border:1px solid rgba(255,255,255,.06);border-radius:8px;
+  padding:6px 10px;font-size:12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;cursor:pointer;transition:.2s}
+.card-buy:hover{border-color:rgba(212,168,67,.3)}
+.card-price{font-size:11px;color:var(--gold);font-weight:700}
+.center-area{display:flex;flex-direction:column;gap:10px}
+.status-bar{background:var(--card);border-radius:12px;padding:12px 16px;
+  display:flex;align-items:center;justify-content:space-between}
+.phase-lbl{font-size:13px;font-weight:700;color:var(--gold)}
+.turn-badge{padding:5px 14px;border-radius:7px;font-size:13px;font-weight:700}
+.tb1{background:rgba(233,69,96,.15);color:var(--r)}.tb2{background:rgba(15,155,142,.15);color:var(--g)}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cell{aspect-ratio:1;border-radius:13px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;cursor:pointer;
+  background:var(--card2);border:1.5px solid rgba(255,255,255,.06);
+  transition:.2s;text-align:center;padding:8px;position:relative;overflow:hidden}
+.cell:hover:not(.owned){border-color:rgba(212,168,67,.35);transform:scale(1.03)}
+.cell-icon{font-size:28px;margin-bottom:4px}
+.cell-name{font-size:12px;font-weight:700;color:var(--text)}
+.cell.own1{background:rgba(233,69,96,.12);border-color:var(--r)}
+.cell.own2{background:rgba(15,155,142,.12);border-color:var(--g)}
+.cell.picking{border-color:var(--gold);animation:glow .8s infinite alternate}
+@keyframes glow{from{box-shadow:0 0 8px rgba(212,168,67,.2)}to{box-shadow:0 0 22px rgba(212,168,67,.5)}}
+.cell-owner-dot{position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:50%}
+.board-actions{display:flex;gap:8px;justify-content:center;margin-top:4px}
+.action-btn{padding:9px 20px;border:none;border-radius:9px;font-family:'Tajawal',sans-serif;
+  font-size:13px;font-weight:700;cursor:pointer;transition:.15s}
+.action-btn.gold{background:rgba(212,168,67,.18);color:var(--gold);border:1px solid rgba(212,168,67,.3)}
+.action-btn.red{background:rgba(233,69,96,.18);color:var(--r);border:1px solid rgba(233,69,96,.3)}
+.action-btn:hover{filter:brightness(1.2)}
+
+/* ══ MODALS ══ */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:500;
+  display:none;align-items:center;justify-content:center;backdrop-filter:blur(5px)}
+.overlay.open{display:flex}
+.modal{background:#0b1624;border:1px solid var(--border);border-radius:22px;
+  padding:30px;max-width:580px;width:94%;text-align:center}
+.modal-title{font-size:22px;font-weight:800;margin-bottom:6px}
+.modal-sub{font-size:14px;color:var(--muted);margin-bottom:22px;line-height:1.6}
+
+/* BID dual */
+.dual-bid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.bid-team-box{border-radius:14px;padding:16px}
+.bid-team-box.bt1{background:rgba(233,69,96,.08);border:1px solid rgba(233,69,96,.25)}
+.bid-team-box.bt2{background:rgba(15,155,142,.08);border:1px solid rgba(15,155,142,.25)}
+.bid-team-name{font-size:14px;font-weight:800;margin-bottom:10px}
+.bt1 .bid-team-name{color:var(--r)}.bt2 .bid-team-name{color:var(--g)}
+.bt1 .bid-slider{accent-color:var(--r)}.bt2 .bid-slider{accent-color:var(--g)}
+.bid-slider{width:100%;margin:10px 0}
+.bid-amount{font-size:32px;font-weight:900;line-height:1}
+.bt1 .bid-amount{color:var(--r)}.bt2 .bid-amount{color:var(--g)}
+.bid-pts-info{font-size:11px;color:var(--muted);margin-top:4px}
+
+/* BIDS summary in Q modal */
+.bids-summary{display:flex;gap:10px;margin-bottom:12px}
+.bid-chip{flex:1;padding:10px;border-radius:10px;font-size:13px;text-align:center}
+.bid-chip.bc1{background:rgba(233,69,96,.12);border:1px solid rgba(233,69,96,.25)}
+.bid-chip.bc2{background:rgba(15,155,142,.12);border:1px solid rgba(15,155,142,.25)}
+.bid-chip-name{font-size:11px;color:var(--muted);margin-bottom:2px}
+.bid-chip-val{font-size:20px;font-weight:900}
+.bc1 .bid-chip-val{color:var(--r)}.bc2 .bid-chip-val{color:var(--g)}
+
+/* TIMER */
+.timer-ring{width:110px;height:110px;margin:0 auto 14px;position:relative}
+.timer-ring svg{transform:rotate(-90deg)}
+.timer-ring circle{fill:none;stroke:#1a2a3a;stroke-width:9}
+.timer-ring .prog{stroke:var(--gold);stroke-dasharray:300;stroke-dashoffset:0;
+  transition:stroke-dashoffset .1s linear;stroke-linecap:round}
+.timer-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:30px;font-weight:900;color:var(--gold)}
+.timer-num.danger{color:var(--r)}
+.q-display{background:#080f1a;border-radius:14px;padding:20px;margin:14px 0;
+  font-size:17px;font-weight:700;line-height:1.6;text-align:right}
+.q-cat-badge{display:inline-block;padding:4px 14px;border-radius:6px;font-size:12px;font-weight:700;margin-bottom:10px}
+.active-cards-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+.acard{padding:4px 12px;border-radius:7px;font-size:12px;font-weight:700}
+.acard.twist{background:rgba(212,168,67,.18);color:var(--gold)}
+.acard.steal{background:rgba(124,92,191,.2);color:#b39ddb}
+.acard.double{background:rgba(46,204,113,.15);color:#58d68d}
+
+/* RESULT */
+.result-detail{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.rd-box{padding:12px;border-radius:10px;font-size:13px;text-align:center}
+.rd-box.win{background:rgba(15,155,142,.12);border:1px solid rgba(15,155,142,.25)}
+.rd-box.lose{background:rgba(233,69,96,.12);border:1px solid rgba(233,69,96,.25)}
+.rd-name{font-size:11px;color:var(--muted);margin-bottom:4px}
+.rd-pts{font-size:22px;font-weight:900}
+.rd-box.win .rd-pts{color:var(--g)}.rd-box.lose .rd-pts{color:var(--r)}
+.result-twist{background:rgba(212,168,67,.1);border:1px solid rgba(212,168,67,.3);
+  border-radius:11px;padding:14px;margin:12px 0;font-size:14px;color:var(--gold);display:none}
+
+/* MODAL BUTTONS */
+.modal-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.mbtn{padding:12px 28px;border:none;border-radius:11px;font-family:'Tajawal',sans-serif;
+  font-size:15px;font-weight:700;cursor:pointer;transition:.15s}
+.mbtn.green{background:linear-gradient(135deg,#0f9b8e,#0b7a70);color:#fff}
+.mbtn.red2{background:linear-gradient(135deg,#e94560,#b83250);color:#fff}
+.mbtn.ghost{background:rgba(255,255,255,.07);color:var(--text)}
+.mbtn.amber{background:linear-gradient(135deg,#d4a843,#b8860b);color:#fff}
+.mbtn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+
+/* BOMB */
+.bomb-emoji{font-size:72px;animation:bpulse .5s infinite alternate}
+@keyframes bpulse{to{transform:scale(1.1)}}
+.bomb-countdown{font-size:64px;font-weight:900;color:var(--r);line-height:1}
+.bomb-stat{font-size:15px;color:var(--muted);margin-top:8px}
+.bomb-val{color:var(--gold);font-weight:800}
+
+/* WIN */
+#winScreen{background:var(--bg)}
+.win-glow{font-size:80px;animation:bounce .6s infinite alternate}
+@keyframes bounce{to{transform:translateY(-14px)}}
+.win-team{font-size:52px;font-weight:900;color:var(--gold)}
+.confetti-layer{position:fixed;inset:0;pointer-events:none;z-index:1000}
+
+/* ══ ADMIN ══ */
+#adminScreen{min-height:100vh;display:none;z-index:1;position:relative;padding:0}
+#adminScreen.active{display:grid;grid-template-columns:220px 1fr}
+.admin-sidebar{background:#080f1a;border-left:1px solid rgba(255,255,255,.07);padding:16px;min-height:100vh}
+.admin-logo{font-size:18px;font-weight:900;color:var(--gold);padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:12px;text-align:center}
+.anav{padding:9px 13px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:500;
+  color:var(--muted);display:flex;align-items:center;gap:9px;margin-bottom:4px;transition:.15s}
+.anav:hover{background:rgba(255,255,255,.04);color:var(--text)}
+.anav.active{background:rgba(212,168,67,.1);color:var(--gold)}
+.admin-main{padding:22px;overflow-y:auto;max-height:100vh}
+.admin-page{display:none}.admin-page.active{display:block}
+.ap-title{font-size:18px;font-weight:800;margin-bottom:16px}
+.q-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.qf-btn{padding:7px 16px;border-radius:8px;background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.08);color:var(--muted);font-size:13px;cursor:pointer;transition:.15s;font-family:'Tajawal',sans-serif}
+.qf-btn.active{background:rgba(212,168,67,.14);border-color:var(--gold);color:var(--gold)}
+.q-table-wrap{background:var(--card);border-radius:14px;overflow:hidden}
+.q-table{width:100%;border-collapse:collapse;font-size:13px}
+.q-table th{background:#080f1a;padding:10px 14px;text-align:right;font-weight:700;font-size:12px;color:var(--muted);border-bottom:1px solid rgba(255,255,255,.06)}
+.q-table td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:top}
+.q-table tr:hover td{background:rgba(255,255,255,.02)}
+.diff-badge{padding:2px 9px;border-radius:5px;font-size:11px;font-weight:700;display:inline-block}
+.de{background:rgba(15,155,142,.15);color:var(--g)}.dm{background:rgba(212,168,67,.15);color:var(--gold)}.dh{background:rgba(233,69,96,.15);color:var(--r)}
+.del-btn{background:rgba(233,69,96,.1);border:1px solid rgba(233,69,96,.2);color:var(--r);padding:4px 10px;border-radius:6px;cursor:pointer;font-size:11px;font-family:'Tajawal',sans-serif}
+.edit-btn{background:rgba(212,168,67,.1);border:1px solid rgba(212,168,67,.2);color:var(--gold);padding:4px 10px;border-radius:6px;cursor:pointer;font-size:11px;margin-left:4px;font-family:'Tajawal',sans-serif}
+.add-form{background:var(--card);border-radius:14px;padding:22px;margin-bottom:16px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group label{font-size:12px;color:var(--muted);font-weight:600}
+.form-inp{background:#080f1a;border:1px solid rgba(255,255,255,.08);border-radius:9px;
+  padding:10px 13px;color:var(--text);font-family:'Tajawal',sans-serif;font-size:14px;outline:none;transition:.2s;width:100%}
+.form-inp:focus{border-color:rgba(212,168,67,.4)}
+textarea.form-inp{resize:vertical;min-height:70px}
+select.form-inp option{background:#080f1a}
+.add-q-btn{padding:12px 28px;border:none;border-radius:10px;background:linear-gradient(135deg,#d4a843,#b8860b);
+  color:#fff;font-family:'Tajawal',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:.2s}
+.ctrl-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.ctrl-card{background:var(--card);border-radius:14px;padding:18px}
+.ctrl-card-title{font-size:13px;font-weight:700;color:var(--gold);margin-bottom:14px}
+.cbn{padding:6px 13px;border:none;border-radius:7px;font-family:'Tajawal',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:.15s}
+.cbn.m{background:rgba(233,69,96,.2);color:var(--r)}.cbn.p{background:rgba(15,155,142,.2);color:var(--g)}.cbn.a{background:rgba(212,168,67,.18);color:var(--gold)}
+.cbn:hover{filter:brightness(1.2)}
+.big-timer{font-size:80px;font-weight:900;text-align:center;color:var(--gold);line-height:1;padding:10px}
+.big-timer.danger{color:var(--r);animation:tdanger .4s infinite alternate}
+@keyframes tdanger{to{opacity:.4}}
+.pts-ctrl-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.pts-team-name{font-size:14px;font-weight:700;flex:1}
+.pts-val{font-size:26px;font-weight:900;min-width:70px;text-align:center}
+.pts-adj-btn{width:34px;height:34px;border:none;border-radius:8px;font-size:18px;cursor:pointer;font-family:'Tajawal',sans-serif;display:flex;align-items:center;justify-content:center;font-weight:800;transition:.15s}
+.pts-adj-btn.m{background:rgba(233,69,96,.2);color:var(--r)}.pts-adj-btn.p{background:rgba(15,155,142,.2);color:var(--g)}
+.pick-q-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;max-height:400px;overflow-y:auto;margin:12px 0;text-align:right}
+.pq-card{background:#080f1a;border-radius:10px;padding:12px;border:1px solid rgba(255,255,255,.06);cursor:pointer;transition:.2s}
+.pq-card:hover{border-color:rgba(212,168,67,.35)}
+.pq-card.used-q{opacity:.3;pointer-events:none}
+.pq-card.sel{border-color:var(--gold);background:rgba(212,168,67,.08)}
+.pq-text{font-size:13px;font-weight:600;margin-bottom:5px}
+.pq-ans{font-size:12px;color:var(--g)}
+.sb-status{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);margin-top:10px}
+.sb-dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.sb-dot.connected{background:var(--g)}.sb-dot.error{background:var(--r)}
+.sb-panel{background:var(--card);border-radius:14px;padding:20px;margin-bottom:16px}
+.sb-field{margin-bottom:12px}
+.sb-field label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
+.sb-save{display:inline-flex;align-items:center;gap:8px;padding:11px 24px;border:none;border-radius:10px;background:linear-gradient(135deg,#d4a843,#b8860b);color:#fff;font-family:'Tajawal',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:.2s;margin-top:6px}
+.sb-msg{font-size:13px;margin-top:10px;padding:8px 14px;border-radius:8px;display:none}
+.sb-msg.ok{background:rgba(15,155,142,.15);color:var(--g);display:block}
+.sb-msg.err{background:rgba(233,69,96,.15);color:var(--r);display:block}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(212,168,67,.2);border-radius:4px}
+</style>
+</head>
+<body>
+
+<!-- ══ SETUP ══ -->
+<div class="page active" id="setupScreen">
+  <div class="logo-wrap">
+    <div class="logo">⚔️ معركة</div>
+    <div class="logo-sub">منافسة الفرق — نظام المربعات الاستراتيجي</div>
+  </div>
+  <div class="setup-box">
+    <div class="setup-grid">
+      <div class="team-section t1">
+        <div class="team-lbl">🔴 الفريق الأول</div>
+        <div class="flabel">اسم الفريق</div>
+        <input class="finp" id="t1name" value="الصقور" placeholder="اسم الفريق">
+        <div class="flabel">اسم الليدر</div>
+        <input class="finp" id="t1leader" placeholder="اسم الليدر">
+      </div>
+      <div class="team-section t2">
+        <div class="team-lbl">🟢 الفريق الثاني</div>
+        <div class="flabel">اسم الفريق</div>
+        <input class="finp" id="t2name" value="الأسود" placeholder="اسم الفريق">
+        <div class="flabel">اسم الليدر</div>
+        <input class="finp" id="t2leader" placeholder="اسم الليدر">
+      </div>
+    </div>
+    <div class="setup-settings">
+      <div class="setting-item">
+        <div class="setting-lbl">🎯 هدف النقاط للفوز</div>
+        <div class="setting-val" id="sv-target">500</div>
+        <div class="stepper">
+          <button class="step-btn" onclick="adj('target',-50)">−</button>
+          <button class="step-btn" onclick="adj('target',+50)">+</button>
+        </div>
+      </div>
+      <div class="setting-item">
+        <div class="setting-lbl">⏱️ وقت الإجابة (ثواني)</div>
+        <div class="setting-val" id="sv-time">30</div>
+        <div class="stepper">
+          <button class="step-btn" onclick="adj('time',-5)">−</button>
+          <button class="step-btn" onclick="adj('time',+5)">+</button>
+        </div>
+      </div>
+      <div class="setting-item">
+        <div class="setting-lbl">💰 نقاط البداية لكل فريق</div>
+        <div class="setting-val" id="sv-start">100</div>
+        <div class="stepper">
+          <button class="step-btn" onclick="adj('start',-50)">−</button>
+          <button class="step-btn" onclick="adj('start',+50)">+</button>
+        </div>
+      </div>
+      <div class="setting-item">
+        <div class="setting-lbl">🃏 الكروت مسموحة؟</div>
+        <div class="setting-val" id="sv-cards" style="font-size:20px">✅ نعم</div>
+        <div class="stepper">
+          <button class="step-btn" onclick="toggleCards()">تبديل</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button class="start-btn" onclick="startGame()">🚀 ابدأ المنافسة</button>
+  <div class="sb-status"><div class="sb-dot" id="setup-sb-dot"></div><span id="setup-sb-txt">Supabase: جاري الاتصال...</span></div>
+  <div style="margin-top:12px;display:flex;gap:10px">
+    <button class="mbtn ghost" onclick="goAdmin()" style="background:rgba(212,168,67,.08);border:1px solid rgba(212,168,67,.2);color:var(--gold);padding:10px 24px;border-radius:10px;cursor:pointer;font-family:'Tajawal',sans-serif;font-size:14px;font-weight:700">⚙️ لوحة التحكم</button>
+  </div>
+</div>
+
+<!-- ══ GAME ══ -->
+<div id="gameScreen" class="page">
+  <div class="game-layout">
+    <div class="tpanel t1">
+      <div class="tp-name" id="g-t1name">الصقور</div>
+      <div class="tp-pts c1" id="g-t1pts">100</div>
+      <div class="tp-leader" id="g-t1leader"></div>
+      <div class="tp-target">الهدف: <span id="g-target1">500</span></div>
+      <div class="cards-lbl">كروت الليدر</div>
+      <div id="g-cards1"></div>
+      <div class="cards-lbl" style="margin-top:6px">🛒 شراء</div>
+      <div id="g-buy1"></div>
+    </div>
+    <div class="center-area">
+      <div class="status-bar">
+        <div>
+          <div class="phase-lbl" id="g-phase">اختر الكاتاقوري</div>
+          <div style="font-size:12px;color:var(--muted)" id="g-status">دور الفريق على الاختيار</div>
+        </div>
+        <div class="turn-badge tb1" id="g-turnbadge">دور الصقور</div>
+      </div>
+      <div class="active-cards-row" id="g-activecards"></div>
+      <div class="board" id="g-board"></div>
+      <div class="board-actions">
+        <button class="action-btn gold" onclick="openBombModal()">💣 تحدي القنبلة</button>
+        <button class="action-btn red" onclick="goAdmin()">⚙️ لوحة التحكم</button>
+      </div>
+    </div>
+    <div class="tpanel t2">
+      <div class="tp-name" id="g-t2name">الأسود</div>
+      <div class="tp-pts c2" id="g-t2pts">100</div>
+      <div class="tp-leader" id="g-t2leader"></div>
+      <div class="tp-target">الهدف: <span id="g-target2">500</span></div>
+      <div class="cards-lbl">كروت الليدر</div>
+      <div id="g-cards2"></div>
+      <div class="cards-lbl" style="margin-top:6px">🛒 شراء</div>
+      <div id="g-buy2"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ WIN ══ -->
+<div class="page" id="winScreen">
+  <div class="confetti-layer" id="confLayer"></div>
+  <div class="win-glow">🏆</div>
+  <div class="win-team" id="win-name">الفائز</div>
+  <div style="font-size:20px;color:var(--muted);margin-top:8px" id="win-pts"></div>
+  <div style="margin-top:28px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+    <button class="mbtn green" onclick="location.reload()">🔄 جولة جديدة</button>
+    <button class="mbtn ghost" onclick="goAdmin()">⚙️ لوحة التحكم</button>
+  </div>
+</div>
+
+<!-- ══ ADMIN ══ -->
+<div id="adminScreen" class="page">
+  <div class="admin-sidebar">
+    <div class="admin-logo">⚙️ لوحة التحكم</div>
+    <div class="anav active" onclick="showAP('ap-control')" id="anav-control">🎮 التحكم الحي</div>
+    <div class="anav" onclick="showAP('ap-questions')" id="anav-questions">📋 بنك الأسئلة</div>
+    <div class="anav" onclick="showAP('ap-add')" id="anav-add">➕ إضافة سؤال</div>
+    <div class="anav" onclick="showAP('ap-scoreboard')" id="anav-scoreboard">🏆 النقاط</div>
+    <div class="anav" onclick="showAP('ap-supabase')" id="anav-supabase">🔗 Supabase</div>
+    <div style="padding-top:20px;border-top:1px solid rgba(255,255,255,.07);margin-top:16px">
+      <div class="anav" onclick="backToGame()">◀ العودة للعبة</div>
+    </div>
+  </div>
+  <div class="admin-main">
+    <!-- CONTROL -->
+    <div class="admin-page active" id="ap-control">
+      <div class="ap-title">🎮 التحكم الحي</div>
+      <div class="ctrl-grid">
+        <div class="ctrl-card">
+          <div class="ctrl-card-title">⏱️ عداد الوقت</div>
+          <div class="big-timer" id="ac-timer">30</div>
+          <div style="display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap">
+            <button class="cbn a" onclick="startTimer()">▶ تشغيل</button>
+            <button class="cbn m" onclick="stopTimer()">⏸ إيقاف</button>
+            <button class="cbn p" onclick="resetTimer()">↺ إعادة</button>
+          </div>
+          <div style="margin-top:14px">
+            <div style="font-size:12px;color:var(--muted);margin-bottom:6px">ضبط الوقت:</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="cbn p" onclick="setTimerVal(10)">10</button>
+              <button class="cbn p" onclick="setTimerVal(20)">20</button>
+              <button class="cbn p" onclick="setTimerVal(30)">30</button>
+              <button class="cbn p" onclick="setTimerVal(60)">60</button>
+              <button class="cbn m" onclick="setTimerVal(Math.ceil(G.answerTime/2))">½</button>
+            </div>
+          </div>
+        </div>
+        <div class="ctrl-card">
+          <div class="ctrl-card-title">💰 التحكم في النقاط</div>
+          <div class="pts-ctrl-row">
+            <div class="pts-team-name" id="ac-t1name" style="color:var(--r)">الصقور</div>
+            <button class="pts-adj-btn m" onclick="adjPts(0,-10)">−</button>
+            <div class="pts-val" id="ac-t1pts" style="color:var(--r)">100</div>
+            <button class="pts-adj-btn p" onclick="adjPts(0,+10)">+</button>
+            <button class="cbn a" onclick="adjPts(0,+50)" style="margin-right:4px">+50</button>
+          </div>
+          <div class="pts-ctrl-row">
+            <div class="pts-team-name" id="ac-t2name" style="color:var(--g)">الأسود</div>
+            <button class="pts-adj-btn m" onclick="adjPts(1,-10)">−</button>
+            <div class="pts-val" id="ac-t2pts" style="color:var(--g)">100</div>
+            <button class="pts-adj-btn p" onclick="adjPts(1,+10)">+</button>
+            <button class="cbn a" onclick="adjPts(1,+50)" style="margin-right:4px">+50</button>
+          </div>
+        </div>
+        <div class="ctrl-card" style="grid-column:1/-1">
+          <div class="ctrl-card-title">📋 اختيار السؤال من البنك</div>
+          <div class="q-filters" id="ac-catfilters"></div>
+          <div class="pick-q-grid" id="ac-qpick"></div>
+          <div id="ac-selected-q" style="display:none;background:#080f1a;border-radius:12px;padding:16px;margin-top:10px;border:1px solid rgba(212,168,67,.3)">
+            <div style="font-size:14px;font-weight:700;margin-bottom:6px" id="ac-q-text"></div>
+            <div style="font-size:13px;color:var(--g);margin-bottom:10px" id="ac-q-ans"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="cbn p" onclick="markCorrect(0)">✅ أجاب الفريق 1</button>
+              <button class="cbn p" onclick="markCorrect(1)">✅ أجاب الفريق 2</button>
+              <button class="cbn a" onclick="markUsed()">تم الاستخدام</button>
+            </div>
+          </div>
+        </div>
+        <div class="ctrl-card">
+          <div class="ctrl-card-title">🗂️ التحكم في اللوحة</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px">اضغط على مربع لتغيير ملكيته</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px" id="ac-board-ctrl"></div>
+          <button class="cbn m" onclick="resetBoard()" style="width:100%;margin-top:10px">↺ إعادة اللوحة</button>
+        </div>
+        <div class="ctrl-card">
+          <div class="ctrl-card-title">⚡ إجراءات سريعة</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="cbn a" onclick="switchTurn()" style="padding:10px">🔄 تبديل الدور</button>
+            <button class="cbn p" onclick="triggerBomb()" style="padding:10px">💣 تفعيل القنبلة</button>
+            <button class="cbn a" onclick="openCardPicker(0)" style="padding:10px">🃏 منح كرت للفريق1</button>
+            <button class="cbn a" onclick="openCardPicker(1)" style="padding:10px">🃏 منح كرت للفريق2</button>
+            <button class="cbn m" onclick="showWinScreen()" style="padding:10px">🏆 إنهاء اللعبة</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- QUESTIONS -->
+    <div class="admin-page" id="ap-questions">
+      <div class="ap-title">📋 بنك الأسئلة</div>
+      <div class="q-filters" id="qb-filters"></div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:10px">إجمالي الأسئلة: <span id="qb-count" style="color:var(--gold);font-weight:700">0</span></div>
+      <div class="q-table-wrap">
+        <table class="q-table">
+          <thead><tr>
+            <th style="width:40%">السؤال</th><th style="width:22%">الجواب</th>
+            <th style="width:15%">الكاتاقوري</th><th style="width:10%">الصعوبة</th><th style="width:13%">إجراء</th>
+          </tr></thead>
+          <tbody id="qb-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <!-- ADD QUESTION -->
+    <div class="admin-page" id="ap-add">
+      <div class="ap-title">➕ إضافة / تعديل سؤال</div>
+      <div class="add-form">
+        <input type="hidden" id="af-editid" value="">
+        <div class="form-row">
+          <div class="form-group" style="grid-column:1/-1">
+            <label>نص السؤال *</label>
+            <textarea class="form-inp" id="af-q" placeholder="اكتب السؤال هنا..."></textarea>
+          </div>
+          <div class="form-group" style="grid-column:1/-1">
+            <label>الجواب الصحيح *</label>
+            <input class="form-inp" id="af-a" placeholder="الجواب">
+          </div>
+          <div class="form-group"><label>الكاتاقوري</label><select class="form-inp" id="af-cat"></select></div>
+          <div class="form-group"><label>الصعوبة</label>
+            <select class="form-inp" id="af-diff">
+              <option value="easy">سهل</option><option value="med" selected>متوسط</option><option value="hard">صعب</option>
+            </select>
+          </div>
+          <div class="form-group"><label>تلميح (اختياري)</label><input class="form-inp" id="af-hint" placeholder="تلميح..."></div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:6px">
+          <button class="add-q-btn" onclick="saveQuestion()">💾 حفظ السؤال</button>
+          <button class="cbn m" onclick="clearAddForm()" style="padding:12px 20px">↺ مسح</button>
+        </div>
+      </div>
+    </div>
+    <!-- SCOREBOARD -->
+    <div class="admin-page" id="ap-scoreboard">
+      <div class="ap-title">🏆 النقاط</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px">
+        <div style="background:var(--card);border-radius:14px;padding:20px;text-align:center;border-top:3px solid var(--r)">
+          <div style="font-size:13px;color:var(--muted)" id="sb-t1name">الصقور</div>
+          <div style="font-size:48px;font-weight:900;color:var(--r)" id="sb-t1pts">0</div>
+          <div style="font-size:12px;color:var(--muted)">نقطة</div>
+        </div>
+        <div style="background:var(--card);border-radius:14px;padding:20px;text-align:center;border-top:3px solid var(--g)">
+          <div style="font-size:13px;color:var(--muted)" id="sb-t2name">الأسود</div>
+          <div style="font-size:48px;font-weight:900;color:var(--g)" id="sb-t2pts">0</div>
+          <div style="font-size:12px;color:var(--muted)">نقطة</div>
+        </div>
+      </div>
+      <div style="background:var(--card);border-radius:14px;padding:16px">
+        <div style="font-size:13px;font-weight:700;color:var(--gold);margin-bottom:12px">سجل الجولات</div>
+        <div id="sb-log" style="font-size:13px;color:var(--muted)">لا توجد جولات بعد.</div>
+      </div>
+    </div>
+    <!-- SUPABASE -->
+    <div class="admin-page" id="ap-supabase">
+      <div class="ap-title">🔗 إعدادات Supabase</div>
+      <div class="sb-panel">
+        <div style="background:rgba(15,155,142,.08);border:1px solid rgba(15,155,142,.2);border-radius:10px;padding:12px;margin-bottom:14px;font-size:13px;color:var(--g)">
+          ✅ بيانات الاتصال مضمّنة تلقائياً — المشروع متصل بـ Supabase
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="cbn p" onclick="syncQuestionsToSupabase()" style="padding:10px 18px">☁️ رفع جميع الأسئلة</button>
+          <button class="cbn a" onclick="loadQuestionsFromSupabase()" style="padding:10px 18px">⬇️ تحميل من Supabase</button>
+          <button class="cbn m" onclick="clearSupabaseTable()" style="padding:10px 18px">🗑️ مسح الجدول</button>
+        </div>
+        <div id="sb-sync-msg" class="sb-msg" style="margin-top:10px"></div>
+      </div>
+      <div class="sb-panel">
+        <div style="font-size:13px;font-weight:700;color:var(--gold);margin-bottom:12px">📋 SQL لإنشاء الجدول (شغّل مرة واحدة فقط)</div>
+        <pre style="background:#080f1a;border-radius:10px;padding:14px;font-size:12px;color:#a8d8a8;direction:ltr;text-align:left;overflow-x:auto;border:1px solid rgba(255,255,255,.07)">create table if not exists questions (
+  id bigint primary key generated always as identity,
+  cat text not null,
+  q text not null,
+  a text not null,
+  diff text default 'med',
+  hint text default '',
+  used boolean default false,
+  created_at timestamptz default now()
+);
+alter table questions enable row level security;
+create policy "public read" on questions for select using (true);
+create policy "public write" on questions for all using (true);</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODALS ══ -->
+<!-- BID -->
+<div class="overlay" id="bidModal">
+  <div class="modal">
+    <div class="modal-title">💰 المزايدة</div>
+    <div class="modal-sub">كل فريق يزايد بشكل مستقل<br>الكاتاقوري: <span id="bid-cat" style="color:var(--gold);font-weight:800"></span></div>
+    <div class="dual-bid">
+      <div class="bid-team-box bt1">
+        <div class="bid-team-name" id="bid-t1nm">الصقور</div>
+        <input type="range" class="bid-slider" id="bid-s1" min="10" max="50" step="5" value="10" oninput="updBid(0)">
+        <div class="bid-amount" id="bid-v1">10</div>
+        <div class="bid-pts-info">النقاط الحالية: <span id="bid-p1">100</span></div>
+      </div>
+      <div class="bid-team-box bt2">
+        <div class="bid-team-name" id="bid-t2nm">الأسود</div>
+        <input type="range" class="bid-slider" id="bid-s2" min="10" max="50" step="5" value="10" oninput="updBid(1)">
+        <div class="bid-amount" id="bid-v2">10</div>
+        <div class="bid-pts-info">النقاط الحالية: <span id="bid-p2">100</span></div>
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button class="mbtn amber" onclick="confirmBid()">✅ تأكيد المزايدة — ابدأ السؤال</button>
+    </div>
+  </div>
+</div>
+
+<!-- QUESTION -->
+<div class="overlay" id="qModal">
+  <div class="modal">
+    <div class="active-cards-row" id="qm-activecards"></div>
+    <div class="timer-ring">
+      <svg width="110" height="110" viewBox="0 0 110 110">
+        <circle cx="55" cy="55" r="48"/>
+        <circle class="prog" id="qm-prog" cx="55" cy="55" r="48"/>
+      </svg>
+      <div class="timer-num" id="qm-timernum">30</div>
+    </div>
+    <div id="qm-catbadge" class="q-cat-badge"></div>
+    <div class="modal-title" id="qm-title">السؤال</div>
+    <div class="bids-summary">
+      <div class="bid-chip bc1">
+        <div class="bid-chip-name" id="qm-t1n">الصقور</div>
+        <div class="bid-chip-val" id="qm-b1">10</div>
+        <div style="font-size:11px;color:var(--muted)">نقطة مزايدة</div>
+      </div>
+      <div class="bid-chip bc2">
+        <div class="bid-chip-name" id="qm-t2n">الأسود</div>
+        <div class="bid-chip-val" id="qm-b2">10</div>
+        <div style="font-size:11px;color:var(--muted)">نقطة مزايدة</div>
+      </div>
+    </div>
+    <div class="q-display" id="qm-qtext">السؤال هنا</div>
+    <div class="modal-btns">
+      <button class="mbtn green" onclick="ansResult(0)">✅ أجاب الفريق 1</button>
+      <button class="mbtn red2" onclick="ansResult(1)">✅ أجاب الفريق 2</button>
+      <button class="mbtn ghost" onclick="noAnswer()">⏭️ لم يجب أحد</button>
+    </div>
+  </div>
+</div>
+
+<!-- NO ANSWER -->
+<div class="overlay" id="noAnswerModal">
+  <div class="modal">
+    <div style="font-size:56px;margin-bottom:12px">⏭️</div>
+    <div class="modal-title">لم يجب أحد!</div>
+    <div class="modal-sub">سيُعاد هذا السؤال في المرة القادمة<br>المربع يبقى متاحاً</div>
+    <div style="background:#080f1a;border-radius:12px;padding:16px;margin:14px 0;font-size:15px;font-weight:700;line-height:1.6;text-align:right" id="na-qtext"></div>
+    <div style="background:rgba(15,155,142,.1);border:1px solid rgba(15,155,142,.2);border-radius:10px;padding:12px;font-size:14px;color:var(--g);margin-bottom:14px">
+      ✅ الجواب: <span id="na-ans" style="font-weight:800"></span>
+    </div>
+    <div class="modal-btns"><button class="mbtn amber" onclick="closeNoAnswer()">متابعة ▶</button></div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="overlay" id="resultModal">
+  <div class="modal">
+    <div class="result-icon" id="res-icon">🎉</div>
+    <div class="modal-title" id="res-title">النتيجة</div>
+    <div class="modal-sub" id="res-sub"></div>
+    <div class="result-detail" id="res-detail"></div>
+    <div class="result-twist" id="res-twist"></div>
+    <div class="modal-btns"><button class="mbtn green" onclick="closeResult()">متابعة ▶</button></div>
+  </div>
+</div>
+
+<!-- BOMB -->
+<div class="overlay" id="bombModal">
+  <div class="modal">
+    <div class="modal-title">💣 تحدي القنبلة</div>
+    <div class="modal-sub" id="bomb-q">المقدم يحدد السؤال — المشاركون يمررون القنبلة</div>
+    <div class="bomb-emoji">💣</div>
+    <div class="bomb-countdown" id="bomb-cd">20</div>
+    <div class="bomb-stat">التمريرات: <span class="bomb-val" id="bomb-passes">0</span> | القيمة: <span class="bomb-val" id="bomb-val">10</span> نقطة</div>
+    <div class="modal-btns" style="margin-top:14px">
+      <button class="mbtn green" onclick="passBomb()">🎯 تمرير</button>
+      <button class="mbtn red2" onclick="bombExplode()">💥 انفجرت!</button>
+      <button class="mbtn ghost" onclick="cancelBomb()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- CARD PICK -->
+<div class="overlay" id="cardPickModal">
+  <div class="modal">
+    <div class="modal-title" id="cp-title">منح كرت</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0" id="cp-list"></div>
+    <div class="modal-btns"><button class="mbtn ghost" onclick="closeOverlay('cardPickModal')">إلغاء</button></div>
+  </div>
+</div>
+
+<!-- BUY -->
+<div class="overlay" id="buyModal">
+  <div class="modal">
+    <div class="modal-title" id="buy-title">شراء كرت</div>
+    <div class="modal-sub" id="buy-sub"></div>
+    <div class="modal-btns">
+      <button class="mbtn green" onclick="confirmBuy()">✅ شراء</button>
+      <button class="mbtn ghost" onclick="closeOverlay('buyModal')">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  SUPABASE CONFIG (مضمّن)
+// ═══════════════════════════════════════
+const SB_URL = 'https://skwwqtyfiwvnugnwlyda.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNrd3dxdHlmaXd2bnVnbndseWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2NTM1MjYsImV4cCI6MjA5NDIyOTUyNn0.MkMVRxDfp96o8D2-N4CH5uSyWRHtRjCqlouLEnEmSGQ';
+let sb = null;
+
+// ═══════════════════════════════════════
+//  CATEGORIES
+// ═══════════════════════════════════════
+const CATS=[
+  {id:'general',name:'عامة',icon:'🌐',color:'#378add'},
+  {id:'history',name:'تاريخ',icon:'📜',color:'#d4a843'},
+  {id:'religion',name:'دينية',icon:'🕌',color:'#0f9b8e'},
+  {id:'riddles',name:'ألغاز',icon:'🧩',color:'#9b59b6'},
+  {id:'sports',name:'رياضة',icon:'⚽',color:'#e94560'},
+  {id:'science',name:'علوم',icon:'🔬',color:'#1abc9c'},
+  {id:'geo',name:'جغرافيا',icon:'🗺️',color:'#e67e22'},
+  {id:'art',name:'فن وأدب',icon:'🎨',color:'#e91e8c'},
+  {id:'tech',name:'تقنية',icon:'💻',color:'#3498db'}
+];
+
+// ═══════════════════════════════════════
+//  QUESTION BANK (272 سؤال)
+// ═══════════════════════════════════════
+let QUESTIONS=[
+  // ── عامة (25) ──
+  {id:1,cat:'general',q:'ما هي أكبر دولة في العالم من حيث المساحة؟',a:'روسيا',diff:'easy',hint:'تمتد عبر قارتين',used:false},
+  {id:2,cat:'general',q:'كم عدد ألوان قوس قزح؟',a:'7 ألوان',diff:'easy',hint:'',used:false},
+  {id:3,cat:'general',q:'ما هو أعمق بحر في العالم؟',a:'بحر اليابان',diff:'med',hint:'',used:false},
+  {id:4,cat:'general',q:'من هو مخترع الهاتف؟',a:'غراهام بيل',diff:'easy',hint:'',used:false},
+  {id:5,cat:'general',q:'ما هو أطول نهر في العالم؟',a:'نهر النيل',diff:'easy',hint:'',used:false},
+  {id:6,cat:'general',q:'كم عدد كواكب المجموعة الشمسية؟',a:'8 كواكب',diff:'easy',hint:'',used:false},
+  {id:7,cat:'general',q:'ما هو الحيوان الأسرع على الأرض؟',a:'الفهد',diff:'easy',hint:'',used:false},
+  {id:8,cat:'general',q:'من هو مخترع المصباح الكهربائي؟',a:'توماس إديسون',diff:'easy',hint:'',used:false},
+  {id:9,cat:'general',q:'ما هي أصغر دولة في العالم؟',a:'الفاتيكان',diff:'easy',hint:'',used:false},
+  {id:10,cat:'general',q:'ما هو اسم أول إنسان مشى على سطح القمر؟',a:'نيل أرمسترونغ',diff:'med',hint:'1969',used:false},
+  {id:11,cat:'general',q:'ما هي عاصمة البرازيل؟',a:'برازيليا',diff:'med',hint:'ليست ريو',used:false},
+  {id:12,cat:'general',q:'ما هو أكبر كوكب في المجموعة الشمسية؟',a:'المشتري',diff:'easy',hint:'',used:false},
+  {id:13,cat:'general',q:'كم عدد أضلاع المسدس؟',a:'6 أضلاع',diff:'easy',hint:'',used:false},
+  {id:14,cat:'general',q:'ما هو أطول حيوان في العالم؟',a:'الزرافة',diff:'easy',hint:'',used:false},
+  {id:15,cat:'general',q:'ما هو الحيوان الوحيد الذي لا يستطيع القفز؟',a:'الفيل',diff:'med',hint:'',used:false},
+  {id:16,cat:'general',q:'كم تبعد الشمس عن الأرض تقريباً؟',a:'150 مليون كيلومتر',diff:'med',hint:'',used:false},
+  {id:17,cat:'general',q:'كم عدد أضلع المثمن؟',a:'8 أضلاع',diff:'easy',hint:'',used:false},
+  {id:18,cat:'general',q:'ما هو الحيوان الوحيد الذي لا ينام أبداً؟',a:'الأسماك (لا تملك جفوناً)',diff:'hard',hint:'في الماء',used:false},
+  {id:19,cat:'general',q:'كم عدد أسنان الإنسان البالغ؟',a:'32 سناً',diff:'med',hint:'مع ضرس العقل',used:false},
+  {id:20,cat:'general',q:'ما هو أكثر معدن في قشرة الأرض؟',a:'الأكسجين (في صورة أكاسيد)',diff:'hard',hint:'',used:false},
+  {id:21,cat:'general',q:'في أي قارة يقع القطب الجنوبي؟',a:'أنتاركتيكا — القارة القطبية الجنوبية',diff:'med',hint:'',used:false},
+  {id:22,cat:'general',q:'ما هو أكبر كائن حي على وجه الأرض؟',a:'الحوت الأزرق',diff:'med',hint:'في البحر',used:false},
+  {id:23,cat:'general',q:'ما هي عملة اليابان؟',a:'الين الياباني',diff:'easy',hint:'',used:false},
+  {id:24,cat:'general',q:'كم يوماً في السنة الكبيسة؟',a:'366 يوماً',diff:'easy',hint:'',used:false},
+  {id:25,cat:'general',q:'ما هي أكثر لغة يتحدث بها الناس في العالم؟',a:'الماندرين الصينية',diff:'hard',hint:'ليست الإنجليزية',used:false},
+
+  // ── تاريخ (25) ──
+  {id:26,cat:'history',q:'من هو مؤسس الدولة الأموية؟',a:'معاوية بن أبي سفيان',diff:'med',hint:'',used:false},
+  {id:27,cat:'history',q:'في أي عام سقطت الأندلس؟',a:'1492 م',diff:'hard',hint:'نفس عام اكتشاف أمريكا',used:false},
+  {id:28,cat:'history',q:'من هو قائد معركة عين جالوت؟',a:'سيف الدين قطز',diff:'hard',hint:'ضد المغول',used:false},
+  {id:29,cat:'history',q:'ما هي الدولة التي بنت سور الصين العظيم؟',a:'الصين',diff:'easy',hint:'',used:false},
+  {id:30,cat:'history',q:'متى قامت الثورة الفرنسية؟',a:'1789 م',diff:'med',hint:'',used:false},
+  {id:31,cat:'history',q:'من بنى الكعبة المشرفة أول مرة؟',a:'سيدنا إبراهيم وابنه إسماعيل عليهما السلام',diff:'med',hint:'',used:false},
+  {id:32,cat:'history',q:'من هو صلاح الدين الأيوبي؟',a:'القائد الذي استعاد القدس من الصليبيين عام 1187م',diff:'med',hint:'',used:false},
+  {id:33,cat:'history',q:'في أي عام تأسست المملكة العربية السعودية؟',a:'1932 م',diff:'med',hint:'',used:false},
+  {id:34,cat:'history',q:'ما اسم أول خليفة في الإسلام؟',a:'أبو بكر الصديق رضي الله عنه',diff:'easy',hint:'',used:false},
+  {id:35,cat:'history',q:'ما هي الحضارة التي بنت الأهرامات؟',a:'الحضارة المصرية القديمة',diff:'easy',hint:'',used:false},
+  {id:36,cat:'history',q:'متى انتهت الحرب العالمية الثانية؟',a:'1945 م',diff:'easy',hint:'',used:false},
+  {id:37,cat:'history',q:'من هو الفاروق؟',a:'سيدنا عمر بن الخطاب رضي الله عنه',diff:'easy',hint:'',used:false},
+  {id:38,cat:'history',q:'ما هي معركة اليرموك؟',a:'معركة فاصلة بين المسلمين والبيزنطيين عام 636م',diff:'hard',hint:'',used:false},
+  {id:39,cat:'history',q:'من هو مؤسس علم الجبر؟',a:'الخوارزمي',diff:'med',hint:'رياضي مسلم',used:false},
+  {id:40,cat:'history',q:'ما هي الدولة التي أرسلت أول إنسان للفضاء؟',a:'الاتحاد السوفيتي',diff:'med',hint:'يوري غاغارين',used:false},
+  {id:41,cat:'history',q:'من هو مخترع الطباعة؟',a:'يوهانس غوتنبرغ',diff:'med',hint:'ألماني',used:false},
+  {id:42,cat:'history',q:'في أي عام وُحِّدت ألمانيا بعد انهيار جدار برلين؟',a:'1990 م',diff:'hard',hint:'',used:false},
+  {id:43,cat:'history',q:'من هو أول رئيس لمصر؟',a:'محمد نجيب',diff:'hard',hint:'',used:false},
+  {id:44,cat:'history',q:'ما اسم أول غزوة في الإسلام؟',a:'غزوة بدر',diff:'med',hint:'رمضان من السنة الثانية للهجرة',used:false},
+  {id:45,cat:'history',q:'من بنى مسجد قرطبة الشهير؟',a:'عبد الرحمن الداخل',diff:'hard',hint:'الأندلس',used:false},
+  {id:46,cat:'history',q:'متى فُتحت مكة المكرمة؟',a:'السنة الثامنة للهجرة — 630م',diff:'med',hint:'',used:false},
+  {id:47,cat:'history',q:'ما هي الدولة التي أطلقت أول قمر صناعي؟',a:'الاتحاد السوفيتي — سبوتنيك 1957',diff:'med',hint:'',used:false},
+  {id:48,cat:'history',q:'ما اسم الحرب بين الروم والفرس قبيل الإسلام؟',a:'الحرب البيزنطية الساسانية',diff:'hard',hint:'',used:false},
+  {id:49,cat:'history',q:'من هو الملك الذي أسس مملكة إسرائيل في التاريخ القديم؟',a:'سيدنا داود عليه السلام',diff:'med',hint:'',used:false},
+  {id:50,cat:'history',q:'ما هي أقدم حضارة في التاريخ؟',a:'حضارة سومر في بلاد الرافدين',diff:'hard',hint:'العراق حالياً',used:false},
+
+  // ── دينية (25) ──
+  {id:51,cat:'religion',q:'كم عدد سور القرآن الكريم؟',a:'114 سورة',diff:'easy',hint:'',used:false},
+  {id:52,cat:'religion',q:'ما هو أطول سورة في القرآن الكريم؟',a:'سورة البقرة',diff:'easy',hint:'',used:false},
+  {id:53,cat:'religion',q:'كم عدد أركان الإسلام؟',a:'5 أركان',diff:'easy',hint:'',used:false},
+  {id:54,cat:'religion',q:'ما هو أقصر سورة في القرآن الكريم؟',a:'سورة الكوثر',diff:'med',hint:'3 آيات',used:false},
+  {id:55,cat:'religion',q:'في أي شهر نزل القرآن الكريم؟',a:'رمضان',diff:'easy',hint:'',used:false},
+  {id:56,cat:'religion',q:'كم عدد الأنبياء المذكورين في القرآن؟',a:'25 نبياً',diff:'med',hint:'',used:false},
+  {id:57,cat:'religion',q:'ما هي أول آية نزلت في القرآن الكريم؟',a:'اقرأ باسم ربك الذي خلق',diff:'med',hint:'سورة العلق',used:false},
+  {id:58,cat:'religion',q:'كم عدد صلوات اليوم والليلة الفريضة؟',a:'5 صلوات',diff:'easy',hint:'',used:false},
+  {id:59,cat:'religion',q:'ما هي القبلة الأولى للمسلمين؟',a:'بيت المقدس',diff:'med',hint:'',used:false},
+  {id:60,cat:'religion',q:'كم عدد آيات سورة الفاتحة؟',a:'7 آيات',diff:'easy',hint:'',used:false},
+  {id:61,cat:'religion',q:'كم عدد أجزاء القرآن الكريم؟',a:'30 جزءاً',diff:'easy',hint:'',used:false},
+  {id:62,cat:'religion',q:'ما هو سيد الأيام في الإسلام؟',a:'يوم الجمعة',diff:'easy',hint:'',used:false},
+  {id:63,cat:'religion',q:'كم عدد ركعات صلاة الظهر؟',a:'4 ركعات',diff:'easy',hint:'',used:false},
+  {id:64,cat:'religion',q:'ما هو الصوم الذي يكفّر ذنوب السنة الماضية؟',a:'صوم يوم عرفة',diff:'med',hint:'',used:false},
+  {id:65,cat:'religion',q:'ما اسم غزوة الخندق؟',a:'غزوة الأحزاب',diff:'med',hint:'',used:false},
+  {id:66,cat:'religion',q:'ما هي الكتاب المنزل على سيدنا موسى؟',a:'التوراة',diff:'easy',hint:'',used:false},
+  {id:67,cat:'religion',q:'ما هو الكتاب المنزل على سيدنا عيسى؟',a:'الإنجيل',diff:'easy',hint:'',used:false},
+  {id:68,cat:'religion',q:'ما هي المدينة التي وُلد فيها النبي محمد ﷺ؟',a:'مكة المكرمة',diff:'easy',hint:'',used:false},
+  {id:69,cat:'religion',q:'كم عدد ركعات صلاة المغرب؟',a:'3 ركعات',diff:'easy',hint:'',used:false},
+  {id:70,cat:'religion',q:'ما اسم والد سيدنا إبراهيم؟',a:'آزر',diff:'hard',hint:'',used:false},
+  {id:71,cat:'religion',q:'في أي ليلة نزل القرآن الكريم أول مرة؟',a:'ليلة القدر في رمضان',diff:'med',hint:'',used:false},
+  {id:72,cat:'religion',q:'ما هو عدد أيام الصيام في الغالب في رمضان؟',a:'29 أو 30 يوماً',diff:'easy',hint:'',used:false},
+  {id:73,cat:'religion',q:'ما اسم زوج سيدنا آدم؟',a:'سيدتنا حواء عليها السلام',diff:'easy',hint:'',used:false},
+  {id:74,cat:'religion',q:'في أي سورة ذُكر قصة يوسف كاملة؟',a:'سورة يوسف',diff:'easy',hint:'',used:false},
+  {id:75,cat:'religion',q:'ما هو عدد أركان الإيمان؟',a:'6 أركان',diff:'med',hint:'',used:false},
+
+  // ── ألغاز (25) ──
+  {id:76,cat:'riddles',q:'لي رأس بلا عيون، ولي ذيل بلا قدمين. ما أنا؟',a:'العملة المعدنية',diff:'med',hint:'في جيبك',used:false},
+  {id:77,cat:'riddles',q:'أنا أكبر كلما أخذت منها. ما هي؟',a:'الحفرة',diff:'med',hint:'',used:false},
+  {id:78,cat:'riddles',q:'ما الشيء الذي له أسنان ولا يعض؟',a:'المشط',diff:'easy',hint:'',used:false},
+  {id:79,cat:'riddles',q:'ما الذي يمشي وهو جالس؟',a:'الساعة',diff:'med',hint:'',used:false},
+  {id:80,cat:'riddles',q:'ما الشيء الذي كلما أضفت إليه كلما نقص؟',a:'الحفرة',diff:'hard',hint:'',used:false},
+  {id:81,cat:'riddles',q:'ما الذي تتعلمه بدون معلم؟',a:'البكاء',diff:'hard',hint:'ولدت به',used:false},
+  {id:82,cat:'riddles',q:'ما هو الشيء الذي يسمع ولا يرى؟',a:'الصوت',diff:'easy',hint:'',used:false},
+  {id:83,cat:'riddles',q:'ما البيت الذي لا باب له ولا نافذة؟',a:'البيضة',diff:'med',hint:'',used:false},
+  {id:84,cat:'riddles',q:'يدخل معك البيت ولا يدخل الغرفة. ما هو؟',a:'الحذاء',diff:'easy',hint:'في قدميك',used:false},
+  {id:85,cat:'riddles',q:'ما الذي له قلب ولا يحب؟',a:'الخشب أو المدينة',diff:'hard',hint:'',used:false},
+  {id:86,cat:'riddles',q:'ما هو الشيء الذي يدخل أخضر ويخرج أسود؟',a:'الحطب',diff:'med',hint:'النار',used:false},
+  {id:87,cat:'riddles',q:'ما الذي يرى بعين واحدة ويسمع بأذن واحدة؟',a:'الإبرة',diff:'hard',hint:'',used:false},
+  {id:88,cat:'riddles',q:'كلما أضأت النور اختفيت. ما أنا؟',a:'الظلام',diff:'med',hint:'',used:false},
+  {id:89,cat:'riddles',q:'لها جسم بلا أرواح، وتتكلم بلا لسان. ما هي؟',a:'الصورة أو الكتاب',diff:'hard',hint:'',used:false},
+  {id:90,cat:'riddles',q:'ما هو الشيء الذي يكسر بكلمة؟',a:'الصمت',diff:'med',hint:'',used:false},
+  {id:91,cat:'riddles',q:'لها أجنحة ولا تطير، ولها أرجل ولا تمشي. ما هي؟',a:'الطاولة',diff:'med',hint:'',used:false},
+  {id:92,cat:'riddles',q:'أسبق من البرق وأبطأ من السلحفاة. ما أنا؟',a:'الفكر',diff:'hard',hint:'',used:false},
+  {id:93,cat:'riddles',q:'كلما ازددت منه جوعاً قلّ. ما هو؟',a:'الطعام',diff:'easy',hint:'',used:false},
+  {id:94,cat:'riddles',q:'ما الذي يملأ الغرفة ولا يشغل مكاناً؟',a:'النور',diff:'med',hint:'',used:false},
+  {id:95,cat:'riddles',q:'اسمه فيه الجواب. ما هو الشهر الذي فيه اسمه ما؟',a:'رمضان — يرمض فيه الجوع',diff:'hard',hint:'شهر الصيام',used:false},
+  {id:96,cat:'riddles',q:'ما الشيء الذي تزيده بالأخذ منه؟',a:'البئر أو الحفرة',diff:'med',hint:'',used:false},
+  {id:97,cat:'riddles',q:'لها ذاكرة لا تنسى ولها قلب لا ينبض. ما هي؟',a:'الحاسوب',diff:'med',hint:'تقنية',used:false},
+  {id:98,cat:'riddles',q:'يحملها الكبار ويتركها الصغار. ما هي؟',a:'اللحية',diff:'med',hint:'',used:false},
+  {id:99,cat:'riddles',q:'ما الذي يُقال دائماً ولا يُسمع؟',a:'الصلاة على النبي في القلب — أو الدعاء الصامت',diff:'hard',hint:'',used:false},
+  {id:100,cat:'riddles',q:'ما هو الشيء الذي كلما قطعته كبر؟',a:'الطريق',diff:'hard',hint:'',used:false},
+
+  // ── رياضة (25) ──
+  {id:101,cat:'sports',q:'كم عدد لاعبي كرة القدم في الفريق الواحد؟',a:'11 لاعباً',diff:'easy',hint:'',used:false},
+  {id:102,cat:'sports',q:'كم مدة مباراة كرة القدم؟',a:'90 دقيقة',diff:'easy',hint:'',used:false},
+  {id:103,cat:'sports',q:'ما هو أكثر منتخب حائز على كأس العالم؟',a:'البرازيل (5 مرات)',diff:'med',hint:'',used:false},
+  {id:104,cat:'sports',q:'من هو أكثر لاعب تسجيلاً للأهداف في التاريخ الدولي؟',a:'كريستيانو رونالدو',diff:'med',hint:'البرتغالي',used:false},
+  {id:105,cat:'sports',q:'كم عدد حلقات الأولمبياد؟',a:'5 حلقات',diff:'easy',hint:'ألوان مختلفة',used:false},
+  {id:106,cat:'sports',q:'ما هو الرياضي الذي يُعرف بـ أسرع رجل في العالم؟',a:'أوسين بولت',diff:'med',hint:'جامايكي',used:false},
+  {id:107,cat:'sports',q:'كم عدد اللاعبين في فريق كرة السلة في الملعب؟',a:'5 لاعبين',diff:'easy',hint:'',used:false},
+  {id:108,cat:'sports',q:'في أي رياضة يستخدم المضرب والكرة الصغيرة البيضاء في العشب؟',a:'الغولف',diff:'easy',hint:'',used:false},
+  {id:109,cat:'sports',q:'ما هو الرياضي الأكثر فوزاً بالجائزة الذهبية الأولمبية في التاريخ؟',a:'مايكل فيلبس في السباحة',diff:'hard',hint:'',used:false},
+  {id:110,cat:'sports',q:'كم مدة مباراة كرة اليد؟',a:'60 دقيقة — شوطان 30 دقيقة',diff:'med',hint:'',used:false},
+  {id:111,cat:'sports',q:'من هو الملاكم الأسطوري محمد علي؟',a:'بطل العالم للملاكمة — أسرع يد في التاريخ',diff:'easy',hint:'فراشة تطير ونحلة تلسع',used:false},
+  {id:112,cat:'sports',q:'ما هي الرياضة التي تلعب فيها بالخوذة والدرع؟',a:'كرة القدم الأمريكية',diff:'med',hint:'',used:false},
+  {id:113,cat:'sports',q:'في أي مدينة أُقيمت أول دورة أولمبية حديثة؟',a:'أثينا 1896',diff:'hard',hint:'اليونان',used:false},
+  {id:114,cat:'sports',q:'ما هو أطول سباق في الأولمبياد؟',a:'سباق الماراثون — 42.195 كيلومتر',diff:'med',hint:'',used:false},
+  {id:115,cat:'sports',q:'كم عدد لاعبي كرة الطائرة في الملعب؟',a:'6 لاعبين',diff:'easy',hint:'',used:false},
+  {id:116,cat:'sports',q:'ما هو اسم كأس العالم بكرة القدم الأنثوية في أشهر بطولة؟',a:'كأس العالم للسيدات FIFA',diff:'med',hint:'',used:false},
+  {id:117,cat:'sports',q:'في أي سنة شاركت السعودية أول مرة في كأس العالم؟',a:'1994 في الولايات المتحدة',diff:'hard',hint:'',used:false},
+  {id:118,cat:'sports',q:'ما هو الفريق الأكثر فوزاً بدوري أبطال أوروبا؟',a:'ريال مدريد',diff:'med',hint:'الملكي الإسباني',used:false},
+  {id:119,cat:'sports',q:'ما هي رياضة التاي كواندو من حيث الأصل؟',a:'كورية الأصل',diff:'med',hint:'',used:false},
+  {id:120,cat:'sports',q:'ما هو الحكم الرئيسي في كرة القدم؟',a:'الحكم أو الحَكَم',diff:'easy',hint:'يحمل الصافرة',used:false},
+  {id:121,cat:'sports',q:'كم عدد أضلع ملعب كرة القدم من حيث الشكل؟',a:'4 أضلاع — مستطيل',diff:'easy',hint:'',used:false},
+  {id:122,cat:'sports',q:'ما هو أكثر رياضة ممارسة في العالم؟',a:'كرة القدم',diff:'easy',hint:'',used:false},
+  {id:123,cat:'sports',q:'من فاز بكأس العالم 2022 في قطر؟',a:'الأرجنتين',diff:'easy',hint:'ميسي',used:false},
+  {id:124,cat:'sports',q:'ما هو الملعب الأكثر سعة في العالم؟',a:'رانتشي ناروبا في الهند',diff:'hard',hint:'كريكيت',used:false},
+  {id:125,cat:'sports',q:'كم عدد أشواط في مباراة كرة القدم؟',a:'شوطان',diff:'easy',hint:'',used:false},
+
+  // ── علوم (25) ──
+  {id:126,cat:'science',q:'ما هو الرمز الكيميائي للذهب؟',a:'Au',diff:'med',hint:'من اللاتينية Aurum',used:false},
+  {id:127,cat:'science',q:'ما هي سرعة الضوء تقريباً؟',a:'300,000 كيلومتر في الثانية',diff:'med',hint:'',used:false},
+  {id:128,cat:'science',q:'ما هو أصغر وحدة في الكائن الحي؟',a:'الخلية',diff:'easy',hint:'',used:false},
+  {id:129,cat:'science',q:'ما هو الغاز الذي نتنفسه؟',a:'الأكسجين',diff:'easy',hint:'',used:false},
+  {id:130,cat:'science',q:'كم عدد عظام جسم الإنسان البالغ؟',a:'206 عظمة',diff:'med',hint:'',used:false},
+  {id:131,cat:'science',q:'ما هو تركيب الماء كيميائياً؟',a:'H₂O',diff:'easy',hint:'',used:false},
+  {id:132,cat:'science',q:'ما هو الكوكب الأقرب للشمس؟',a:'عطارد',diff:'easy',hint:'',used:false},
+  {id:133,cat:'science',q:'ما الذي يسبب تغيير الفصول على الأرض؟',a:'ميلان محور الأرض أثناء دورانها حول الشمس',diff:'hard',hint:'',used:false},
+  {id:134,cat:'science',q:'ما هو الجهاز الذي يقيس شدة الزلازل؟',a:'السيزموغراف',diff:'med',hint:'',used:false},
+  {id:135,cat:'science',q:'من اكتشف البنسلين؟',a:'ألكسندر فليمنغ',diff:'med',hint:'',used:false},
+  {id:136,cat:'science',q:'ما هو أثقل عنصر طبيعي في الجدول الدوري؟',a:'الأوزميوم',diff:'hard',hint:'',used:false},
+  {id:137,cat:'science',q:'ما هو عدد الكروموسومات في خلية الإنسان السليم؟',a:'46 كروموسوم',diff:'hard',hint:'',used:false},
+  {id:138,cat:'science',q:'ما هو الغاز الأكثر وفرة في الغلاف الجوي للأرض؟',a:'النيتروجين — 78%',diff:'med',hint:'',used:false},
+  {id:139,cat:'science',q:'ما هي وحدة قياس الكهرباء؟',a:'الأمبير',diff:'med',hint:'',used:false},
+  {id:140,cat:'science',q:'ما هو جهاز ضخ الدم في الجسم؟',a:'القلب',diff:'easy',hint:'',used:false},
+  {id:141,cat:'science',q:'ما هو الكوكب الذي يدور بشكل معاكس للكواكب الأخرى؟',a:'الزهرة',diff:'hard',hint:'',used:false},
+  {id:142,cat:'science',q:'كم درجة غليان الماء عند مستوى سطح البحر؟',a:'100 درجة مئوية',diff:'easy',hint:'',used:false},
+  {id:143,cat:'science',q:'ما هو الجهاز المسؤول عن التنفس في الإنسان؟',a:'الجهاز التنفسي — الرئتان',diff:'easy',hint:'',used:false},
+  {id:144,cat:'science',q:'ما هو أصغر كوكب في المجموعة الشمسية؟',a:'عطارد',diff:'med',hint:'',used:false},
+  {id:145,cat:'science',q:'من اكتشف النسبية؟',a:'ألبرت أينشتاين',diff:'med',hint:'E=mc²',used:false},
+  {id:146,cat:'science',q:'ما هو الجزء من الدماغ المسؤول عن التوازن؟',a:'المخيخ',diff:'hard',hint:'',used:false},
+  {id:147,cat:'science',q:'كم عدد ساقي العنكبوت؟',a:'8 أرجل',diff:'easy',hint:'',used:false},
+  {id:148,cat:'science',q:'ما هي العضو الأكبر في جسم الإنسان؟',a:'الجلد',diff:'med',hint:'',used:false},
+  {id:149,cat:'science',q:'ما هو اسم ذرة الهيدروجين المشحونة موجباً؟',a:'البروتون',diff:'hard',hint:'',used:false},
+  {id:150,cat:'science',q:'ما هو الصوت الذي لا يسمعه الإنسان؟',a:'الموجات فوق الصوتية — Ultrasonic',diff:'med',hint:'',used:false},
+
+  // ── جغرافيا (22) ──
+  {id:151,cat:'geo',q:'ما هي عاصمة اليابان؟',a:'طوكيو',diff:'easy',hint:'',used:false},
+  {id:152,cat:'geo',q:'ما هو أعلى جبل في العالم؟',a:'جبل إيفرست',diff:'easy',hint:'',used:false},
+  {id:153,cat:'geo',q:'كم عدد دول العالم تقريباً؟',a:'195 دولة',diff:'med',hint:'',used:false},
+  {id:154,cat:'geo',q:'ما هي عاصمة أستراليا؟',a:'كانبيرا',diff:'hard',hint:'ليست سيدني',used:false},
+  {id:155,cat:'geo',q:'ما هو أكبر محيط في العالم؟',a:'المحيط الهادئ',diff:'easy',hint:'',used:false},
+  {id:156,cat:'geo',q:'ما هي الدولة صاحبة أطول ساحل بحري؟',a:'كندا',diff:'hard',hint:'',used:false},
+  {id:157,cat:'geo',q:'ما هي عاصمة المملكة العربية السعودية؟',a:'الرياض',diff:'easy',hint:'',used:false},
+  {id:158,cat:'geo',q:'في أي قارة تقع مصر؟',a:'أفريقيا',diff:'easy',hint:'',used:false},
+  {id:159,cat:'geo',q:'ما هي العاصمة التي تقع على قارتين؟',a:'إسطنبول',diff:'hard',hint:'تركيا',used:false},
+  {id:160,cat:'geo',q:'ما هي الدولة التي تحتضن أكبر عدد من الغابات المطيرة؟',a:'البرازيل — الأمازون',diff:'med',hint:'',used:false},
+  {id:161,cat:'geo',q:'ما هو أكبر صحراء في العالم من حيث المساحة؟',a:'الصحراء الكبرى في أفريقيا',diff:'med',hint:'ليست الجليدية',used:false},
+  {id:162,cat:'geo',q:'ما هو أكبر نهر في أمريكا الجنوبية؟',a:'نهر الأمازون',diff:'med',hint:'',used:false},
+  {id:163,cat:'geo',q:'ما هي أصغر قارة في العالم؟',a:'أستراليا — أوقيانوسيا',diff:'med',hint:'',used:false},
+  {id:164,cat:'geo',q:'ما هي الدولة التي يسكنها أكبر عدد من البشر؟',a:'الهند',diff:'med',hint:'تجاوزت الصين مؤخراً',used:false},
+  {id:165,cat:'geo',q:'ما هو اسم أطول سلسلة جبال في العالم؟',a:'جبال الأنديز في أمريكا الجنوبية',diff:'hard',hint:'',used:false},
+  {id:166,cat:'geo',q:'أي مدينة تُعرف بـ مدينة الأضواء؟',a:'باريس',diff:'easy',hint:'فرنسا',used:false},
+  {id:167,cat:'geo',q:'ما هي الدولة العربية الأكبر مساحةً؟',a:'الجزائر',diff:'med',hint:'شمال أفريقيا',used:false},
+  {id:168,cat:'geo',q:'ما هو اسم الجزر التي تشكل اليابان الرئيسية؟',a:'هونشو وهوكايدو وكيوشو وشيكوكو',diff:'hard',hint:'4 جزر كبرى',used:false},
+  {id:169,cat:'geo',q:'ما هو اسم أعلى بركان في العالم؟',a:'بركان أوجوس ديل سالادو في الأنديز',diff:'hard',hint:'',used:false},
+  {id:170,cat:'geo',q:'في أي قارة يقع المغرب؟',a:'أفريقيا',diff:'easy',hint:'',used:false},
+  {id:171,cat:'geo',q:'ما هو اسم البحر الفاصل بين المملكة العربية السعودية ومصر؟',a:'البحر الأحمر',diff:'easy',hint:'',used:false},
+  {id:172,cat:'geo',q:'كم عدد دول الخليج العربي؟',a:'6 دول',diff:'med',hint:'السعودية والكويت والإمارات وقطر والبحرين وعُمان',used:false},
+
+  // ── فن وأدب (20) ──
+  {id:173,cat:'art',q:'من هو رسام لوحة الموناليزا؟',a:'ليوناردو دافنشي',diff:'easy',hint:'',used:false},
+  {id:174,cat:'art',q:'من هو أشهر شاعر عربي في العصر الجاهلي؟',a:'امرؤ القيس',diff:'med',hint:'',used:false},
+  {id:175,cat:'art',q:'ما هو اسم التمثال الشهير في نيويورك؟',a:'تمثال الحرية',diff:'easy',hint:'',used:false},
+  {id:176,cat:'art',q:'من هو مؤلف رواية البؤساء؟',a:'فيكتور هوغو',diff:'med',hint:'فرنسي',used:false},
+  {id:177,cat:'art',q:'ما هو أقدم فن في التاريخ؟',a:'الرسم الكهفي',diff:'med',hint:'',used:false},
+  {id:178,cat:'art',q:'من هو الفنان العربي الأكثر شهرة في الغناء في القرن العشرين؟',a:'أم كلثوم',diff:'easy',hint:'',used:false},
+  {id:179,cat:'art',q:'ما هو اسم أشهر مسجد في إسطنبول؟',a:'آيا صوفيا أو جامع السلطان أحمد',diff:'med',hint:'',used:false},
+  {id:180,cat:'art',q:'من رسم لوحة النجوم الليلية الشهيرة؟',a:'فان غوخ',diff:'med',hint:'هولندي',used:false},
+  {id:181,cat:'art',q:'ما هو اسم أشهر رواية لنجيب محفوظ؟',a:'ثلاثية القاهرة — بين القصرين',diff:'hard',hint:'نوبل',used:false},
+  {id:182,cat:'art',q:'في أي فن يستخدم الإبرة والخيط لصنع الأقمشة؟',a:'الحياكة',diff:'easy',hint:'',used:false},
+  {id:183,cat:'art',q:'ما هو اسم أشهر قصيدة في الأدب العربي؟',a:'معلقة امرئ القيس',diff:'hard',hint:'',used:false},
+  {id:184,cat:'art',q:'من هو مؤلف مسرحية هاملت؟',a:'وليام شكسبير',diff:'easy',hint:'',used:false},
+  {id:185,cat:'art',q:'ما هو اسم الفن الياباني لطي الورق؟',a:'الأوريغامي',diff:'med',hint:'',used:false},
+  {id:186,cat:'art',q:'من هو المصور السعودي المعروف بالفن التشكيلي؟',a:'عبدالحليم رضوي',diff:'hard',hint:'',used:false},
+  {id:187,cat:'art',q:'ما هو اسم أشهر أوبرا في العالم؟',a:'دار أوبرا سيدني — أو لا تراڤياتا',diff:'hard',hint:'',used:false},
+  {id:188,cat:'art',q:'في أي فن يُنحت الرخام والجبس لصنع تماثيل؟',a:'النحت',diff:'easy',hint:'',used:false},
+  {id:189,cat:'art',q:'ما هو اسم أشهر مسلسل خليجي عربي كلاسيكي؟',a:'التغريبة الفلسطينية أو طاش ما طاش',diff:'med',hint:'',used:false},
+  {id:190,cat:'art',q:'ما هو الفرق بين الشعر العمودي والتفعيلة؟',a:'العمودي له وزن وقافية ثابتة، التفعيلة أكثر حرية',diff:'hard',hint:'',used:false},
+  {id:191,cat:'art',q:'من هو مؤلف ألف ليلة وليلة؟',a:'مؤلف مجهول — تراث شعبي متراكم',diff:'hard',hint:'',used:false},
+  {id:192,cat:'art',q:'ما هو اسم أول فيلم عربي في التاريخ؟',a:'ليلى — 1927 مصري',diff:'hard',hint:'',used:false},
+
+  // ── تقنية (20) ──
+  {id:193,cat:'tech',q:'ما معنى اختصار AI؟',a:'الذكاء الاصطناعي — Artificial Intelligence',diff:'easy',hint:'',used:false},
+  {id:194,cat:'tech',q:'من هو مؤسس شركة Apple؟',a:'ستيف جوبز',diff:'easy',hint:'',used:false},
+  {id:195,cat:'tech',q:'ما هو أكثر نظام تشغيل انتشاراً للهواتف؟',a:'أندرويد',diff:'easy',hint:'',used:false},
+  {id:196,cat:'tech',q:'ما معنى HTML؟',a:'HyperText Markup Language',diff:'med',hint:'لغة بناء المواقع',used:false},
+  {id:197,cat:'tech',q:'من هو مؤسس شركة Microsoft؟',a:'بيل غيتس',diff:'easy',hint:'',used:false},
+  {id:198,cat:'tech',q:'ما هو أول متصفح إنترنت؟',a:'WorldWideWeb عام 1990',diff:'hard',hint:'',used:false},
+  {id:199,cat:'tech',q:'ما معنى اختصار CPU؟',a:'Central Processing Unit — المعالج المركزي',diff:'med',hint:'',used:false},
+  {id:200,cat:'tech',q:'من هو مؤسس شركة Tesla و SpaceX؟',a:'إيلون ماسك',diff:'easy',hint:'',used:false},
+  {id:201,cat:'tech',q:'ما هو أكبر موقع تواصل اجتماعي في العالم؟',a:'Facebook — Meta',diff:'easy',hint:'',used:false},
+  {id:202,cat:'tech',q:'ما هو نظام التشغيل مفتوح المصدر الأشهر؟',a:'Linux',diff:'med',hint:'',used:false},
+  {id:203,cat:'tech',q:'ما معنى اختصار USB؟',a:'Universal Serial Bus',diff:'med',hint:'',used:false},
+  {id:204,cat:'tech',q:'ما هو اسم خوارزمية Google للبحث الأشهر؟',a:'PageRank',diff:'hard',hint:'',used:false},
+  {id:205,cat:'tech',q:'في أي عام أُطلق الإنترنت للعموم؟',a:'1991 — ويب العالمي',diff:'hard',hint:'',used:false},
+  {id:206,cat:'tech',q:'ما هو اختصار GB؟',a:'Gigabyte — جيجابايت',diff:'easy',hint:'وحدة تخزين',used:false},
+  {id:207,cat:'tech',q:'ما هو لغة البرمجة التي تُستخدم غالباً لبرمجة المواقع؟',a:'JavaScript',diff:'med',hint:'',used:false},
+  {id:208,cat:'tech',q:'من هو مؤسس شركة Amazon؟',a:'جيف بيزوس',diff:'easy',hint:'',used:false},
+  {id:209,cat:'tech',q:'ما هو معنى Wi-Fi؟',a:'Wireless Fidelity — اتصال لاسلكي',diff:'med',hint:'',used:false},
+  {id:210,cat:'tech',q:'ما هي شركة صنع معالجات الكمبيوتر الأشهر؟',a:'Intel و AMD',diff:'med',hint:'',used:false},
+  {id:211,cat:'tech',q:'ما هي لغة البرمجة الأشهر في الذكاء الاصطناعي؟',a:'Python',diff:'med',hint:'',used:false},
+  {id:212,cat:'tech',q:'ما هو البروتوكول المستخدم لتصفح الإنترنت الآمن؟',a:'HTTPS',diff:'med',hint:'',used:false},
+];
+
+let nextId = 213;
+
+// ═══════════════════════════════════════
+//  CARD DEFINITIONS
+// ═══════════════════════════════════════
+const CARD_DEFS=[
+  {id:'twist',name:'التشويش',icon:'🎭',desc:'المجيب يجاوب وهو يغني أو بلهجة صعبة',price:80},
+  {id:'steal',name:'سارق الوقت',icon:'⏳',desc:'وقت الإجابة ينخفض للنصف',price:60},
+  {id:'double',name:'المضاعفة',icon:'✖️2',desc:'صح = ضعف النقاط، خطأ = ضعف الخسارة',price:100},
+];
+
+// ═══════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════
+const G={
+  teams:[
+    {name:'الصقور',leader:'',pts:100,owned:[],cards:[],usedCards:[]},
+    {name:'الأسود',leader:'',pts:100,owned:[],cards:[],usedCards:[]},
+  ],
+  board:Array(9).fill(0),
+  turn:0,
+  selectedCell:-1,
+  bids:[10,10],        // مزايدة مستقلة لكل فريق
+  noAnswerQ:null,      // السؤال المعاد عند عدم الإجابة
+  answerTime:30,
+  targetPts:500,
+  startPts:100,
+  cardsEnabled:true,
+  activeCards:[],
+  phase:'pick',
+  pendingBuy:{ti:-1,cid:''},
+  pendingCardGrant:-1,
+  log:[],
+  currentQ:null,
+  selectedAdminQ:null,
+};
+
+let timerInt=null, timerLeft=30;
+let bombInt=null, bombLeft=20, bombPasses=0;
+let sSettings={target:500,time:30,start:100};
+let cardsOn=true;
+
+// ═══════════════════════════════════════
+//  SETUP
+// ═══════════════════════════════════════
+function adj(k,d){
+  const min={target:100,time:5,start:50};
+  const max={target:9999,time:120,start:9999};
+  sSettings[k]=Math.max(min[k],Math.min(max[k],sSettings[k]+d));
+  document.getElementById('sv-'+k).textContent=sSettings[k];
+}
+function toggleCards(){
+  cardsOn=!cardsOn;
+  document.getElementById('sv-cards').textContent=cardsOn?'✅ نعم':'❌ لا';
+}
+
+// ═══════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>{p.classList.remove('active');p.style.display='none'});
+  const pg=document.getElementById(id);
+  pg.style.display=id==='gameScreen'?'flex':id==='adminScreen'?'grid':'flex';
+  pg.classList.add('active');
+}
+function goAdmin(){showPage('adminScreen');renderAdmin();}
+function backToGame(){showPage('gameScreen');renderGame();}
+
+// ═══════════════════════════════════════
+//  START GAME
+// ═══════════════════════════════════════
+function startGame(){
+  G.teams[0].name=document.getElementById('t1name').value||'الصقور';
+  G.teams[0].leader=document.getElementById('t1leader').value;
+  G.teams[1].name=document.getElementById('t2name').value||'الأسود';
+  G.teams[1].leader=document.getElementById('t2leader').value;
+  G.targetPts=sSettings.target;
+  G.answerTime=sSettings.time;
+  G.teams[0].pts=sSettings.start;
+  G.teams[1].pts=sSettings.start;
+  G.cardsEnabled=cardsOn;
+  timerLeft=G.answerTime;
+  showPage('gameScreen');
+  renderGame();
+}
+
+// ═══════════════════════════════════════
+//  RENDER GAME
+// ═══════════════════════════════════════
+function renderGame(){
+  const t=G.teams;
+  document.getElementById('g-t1name').textContent=t[0].name;
+  document.getElementById('g-t2name').textContent=t[1].name;
+
+  // عرض النقاط مع دعم السالب
+  const p1el=document.getElementById('g-t1pts');
+  const p2el=document.getElementById('g-t2pts');
+  p1el.textContent=t[0].pts;
+  p2el.textContent=t[1].pts;
+  p1el.classList.toggle('negative',t[0].pts<0);
+  p2el.classList.toggle('negative',t[1].pts<0);
+
+  document.getElementById('g-t1leader').textContent=t[0].leader?'👑 '+t[0].leader:'';
+  document.getElementById('g-t2leader').textContent=t[1].leader?'👑 '+t[1].leader:'';
+  document.getElementById('g-target1').textContent=G.targetPts;
+  document.getElementById('g-target2').textContent=G.targetPts;
+
+  const tb=document.getElementById('g-turnbadge');
+  tb.className='turn-badge '+(G.turn===0?'tb1':'tb2');
+  tb.textContent='دور '+t[G.turn].name;
+
+  const phaseNames={pick:'اختر الكاتاقوري',bid:'المزايدة',question:'السؤال'};
+  document.getElementById('g-phase').textContent=phaseNames[G.phase]||'اختر الكاتاقوري';
+  document.getElementById('g-status').textContent=G.phase==='pick'?`${t[G.turn].name} — اختر مربعاً`:'';
+
+  const ac=document.getElementById('g-activecards');
+  ac.innerHTML='';
+  G.activeCards.forEach(cid=>{
+    const cd=CARD_DEFS.find(x=>x.id===cid);
+    if(cd)ac.innerHTML+=`<div class="acard ${cid}">${cd.icon} ${cd.name} نشط</div>`;
+  });
+
+  renderBoard();
+  renderCardPanel(0);
+  renderCardPanel(1);
+}
+
+function renderBoard(){
+  const board=document.getElementById('g-board');
+  board.innerHTML='';
+  CATS.slice(0,9).forEach((cat,i)=>{
+    const owned=G.board[i];
+    let cls='cell'+(owned===1?' own1':owned===2?' own2':'')+(G.selectedCell===i?' picking':'');
+    const dot=owned?`<div class="cell-owner-dot" style="background:${owned===1?'var(--r)':'var(--g)'}"></div>`:'';
+    board.innerHTML+=`<div class="${cls}" onclick="pickCell(${i})">
+      ${dot}
+      <div class="cell-icon">${cat.icon}</div>
+      <div class="cell-name">${cat.name}</div>
+    </div>`;
+  });
+}
+
+function renderCardPanel(ti){
+  const t=G.teams[ti];
+  const owned=document.getElementById('g-cards'+(ti+1));
+  const buy=document.getElementById('g-buy'+(ti+1));
+  owned.innerHTML='';
+  t.cards.forEach((cid,idx)=>{
+    const cd=CARD_DEFS.find(x=>x.id===cid);
+    if(!cd)return;
+    owned.innerHTML+=`<div class="card-slot">${cd.icon} ${cd.name}<button class="card-use" onclick="useCard(${ti},${idx})">استخدم</button></div>`;
+  });
+  buy.innerHTML='';
+  if(!G.cardsEnabled)return;
+  CARD_DEFS.forEach(cd=>{
+    if(t.pts>=cd.price){
+      buy.innerHTML+=`<div class="card-buy" onclick="openBuy(${ti},'${cd.id}')">${cd.icon} ${cd.name}<span class="card-price">🛒 ${cd.price}</span></div>`;
+    }
+  });
+}
+
+// ═══════════════════════════════════════
+//  GAME FLOW
+// ═══════════════════════════════════════
+function pickCell(i){
+  if(G.phase!=='pick')return;
+  if(G.board[i]!==0)return;
+  G.selectedCell=i;
+  renderBoard();
+  openBidOverlay();
+}
+
+// ══ BID ══
+function openBidOverlay(){
+  const cat=CATS[G.selectedCell];
+  document.getElementById('bid-cat').textContent=cat.icon+' '+cat.name;
+  document.getElementById('bid-t1nm').textContent=G.teams[0].name;
+  document.getElementById('bid-t2nm').textContent=G.teams[1].name;
+  document.getElementById('bid-p1').textContent=G.teams[0].pts;
+  document.getElementById('bid-p2').textContent=G.teams[1].pts;
+  document.getElementById('bid-s1').value=10;
+  document.getElementById('bid-s2').value=10;
+  G.bids=[10,10];
+  document.getElementById('bid-v1').textContent=10;
+  document.getElementById('bid-v2').textContent=10;
+  G.phase='bid';
+  openOverlay('bidModal');
+}
+
+function updBid(ti){
+  const v=parseInt(document.getElementById('bid-s'+(ti+1)).value);
+  document.getElementById('bid-v'+(ti+1)).textContent=v;
+  G.bids[ti]=v;
+}
+
+function confirmBid(){
+  closeOverlay('bidModal');
+  openQuestionOverlay();
+}
+
+// ══ QUESTION ══
+function openQuestionOverlay(){
+  G.phase='question';
+  const cat=CATS[G.selectedCell];
+
+  // إذا كان هناك سؤال معاد (noAnswerQ) استخدمه، وإلا اختر عشوائياً
+  let q=G.noAnswerQ;
+  if(!q){
+    const pool=QUESTIONS.filter(x=>x.cat===cat.id&&!x.used);
+    q=pool.length>0?pool[Math.floor(Math.random()*pool.length)]:null;
+  }
+  G.currentQ=q;
+  G.noAnswerQ=null; // مسح السؤال المعاد بعد الاستخدام
+
+  document.getElementById('qm-title').textContent=cat.name;
+  const badge=document.getElementById('qm-catbadge');
+  badge.textContent=cat.icon+' '+cat.name;
+  badge.style.background=cat.color+'22';
+  badge.style.color=cat.color;
+
+  // عرض بيدات الفريقين
+  document.getElementById('qm-t1n').textContent=G.teams[0].name;
+  document.getElementById('qm-t2n').textContent=G.teams[1].name;
+  document.getElementById('qm-b1').textContent=G.bids[0];
+  document.getElementById('qm-b2').textContent=G.bids[1];
+
+  document.getElementById('qm-qtext').textContent=q?q.q:'لا توجد أسئلة متبقية في هذه الكاتاقوري!';
+
+  const acd=document.getElementById('qm-activecards');
+  acd.innerHTML='';
+  G.activeCards.forEach(cid=>{
+    const cd=CARD_DEFS.find(x=>x.id===cid);
+    if(cd)acd.innerHTML+=`<div class="acard ${cid}">${cd.icon} ${cd.name}</div>`;
+  });
+
+  let t=G.answerTime;
+  if(G.activeCards.includes('steal'))t=Math.ceil(t/2);
+  timerLeft=t;
+  startTimerModal(t);
+  openOverlay('qModal');
+}
+
+function startTimerModal(total){
+  clearInterval(timerInt);
+  const prog=document.getElementById('qm-prog');
+  const num=document.getElementById('qm-timernum');
+  const circ=300;
+  prog.style.stroke='var(--gold)';
+  num.className='timer-num';
+  timerInt=setInterval(()=>{
+    timerLeft-=0.1;
+    const frac=Math.max(0,timerLeft/total);
+    prog.style.strokeDashoffset=(1-frac)*circ;
+    num.textContent=Math.ceil(timerLeft);
+    if(timerLeft<=3){prog.style.stroke='var(--r)';num.className='timer-num danger';}
+    if(timerLeft<=0){clearInterval(timerInt);}
+  },100);
+}
+
+// ══ ANSWER RESULT — نظام المزايدة المنفصلة ══
+function ansResult(winner){
+  clearInterval(timerInt);
+  closeOverlay('qModal');
+
+  if(G.currentQ)G.currentQ.used=true;
+
+  const loser=1-winner;
+  let wBid=G.bids[winner]; // مزايدة الفائز
+  let lBid=G.bids[loser];  // مزايدة الخاسر
+
+  // كرت المضاعفة
+  if(G.activeCards.includes('double')){wBid*=2;lBid*=2;}
+
+  // الفائز يأخذ مزايدته، الخاسر يخسر مزايدته (يمكن أن تنزل للسالب)
+  G.teams[winner].pts+=wBid;
+  G.teams[loser].pts-=lBid;
+
+  // الفائز يسيطر على المربع
+  G.board[G.selectedCell]=winner+1;
+  G.activeCards=[];
+  G.phase='pick';
+
+  // سجل الجولة
+  G.log.push({
+    round:G.log.length+1,
+    w:G.teams[winner].name,
+    l:G.teams[loser].name,
+    cat:CATS[G.selectedCell].name,
+    wBid,lBid
+  });
+
+  // عرض modal النتيجة
+  document.getElementById('res-icon').textContent='🏅';
+  document.getElementById('res-title').textContent=G.teams[winner].name+' يجيب!';
+  document.getElementById('res-sub').textContent=CATS[G.selectedCell].icon+' '+CATS[G.selectedCell].name;
+  document.getElementById('res-detail').innerHTML=
+    `<div class="rd-box win"><div class="rd-name">${G.teams[winner].name}</div><div class="rd-pts">+${wBid}</div></div>`+
+    `<div class="rd-box lose"><div class="rd-name">${G.teams[loser].name}</div><div class="rd-pts">−${lBid}</div></div>`;
+
+  // فحص التحول (3 متجاورة)
+  const twistEl=document.getElementById('res-twist');
+  twistEl.style.display='none';
+  const tw=check3inarow();
+  if(tw>0){
+    const twi=tw-1,loi=1-twi;
+    const bonus=Math.max(G.bids[0],G.bids[1])*3;
+    G.teams[twi].pts+=bonus;
+    G.teams[loi].pts-=bonus;
+    twistEl.style.display='block';
+    twistEl.textContent=`🔥 تحول! ${G.teams[twi].name} سيطر على 3 متجاورة! +${bonus} و −${bonus}`;
+  }
+
+  openOverlay('resultModal');
+  renderGame();
+
+  // فحص الفوز
+  if(G.teams[0].pts>=G.targetPts)setTimeout(()=>showWinScreen(0),600);
+  else if(G.teams[1].pts>=G.targetPts)setTimeout(()=>showWinScreen(1),600);
+}
+
+// ══ NO ANSWER — عرض السؤال والجواب وإعادته ══
+function noAnswer(){
+  clearInterval(timerInt);
+  closeOverlay('qModal');
+
+  // حفظ السؤال للإعادة
+  G.noAnswerQ=G.currentQ;
+  G.phase='pick';
+  G.activeCards=[];
+
+  // عرض السؤال والجواب
+  document.getElementById('na-qtext').textContent=G.currentQ?G.currentQ.q:'';
+  document.getElementById('na-ans').textContent=G.currentQ?G.currentQ.a:'';
+  openOverlay('noAnswerModal');
+}
+
+function closeNoAnswer(){
+  closeOverlay('noAnswerModal');
+  G.selectedCell=-1;
+  renderGame();
+}
+
+function closeResult(){
+  closeOverlay('resultModal');
+  G.turn=1-G.turn;
+  G.selectedCell=-1;
+  renderGame();
+}
+
+function check3inarow(){
+  const b=G.board;
+  const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  for(const [a,c,d] of lines)if(b[a]&&b[a]===b[c]&&b[a]===b[d])return b[a];
+  return 0;
+}
+
+// ══ CARDS ══
+function openBuy(ti,cid){
+  const cd=CARD_DEFS.find(x=>x.id===cid);
+  G.pendingBuy={ti,cid};
+  document.getElementById('buy-title').textContent=`شراء ${cd.icon} ${cd.name}`;
+  document.getElementById('buy-sub').textContent=`${cd.desc} — السعر: ${cd.price} نقطة`;
+  openOverlay('buyModal');
+}
+function confirmBuy(){
+  const {ti,cid}=G.pendingBuy;
+  const cd=CARD_DEFS.find(x=>x.id===cid);
+  if(cd&&G.teams[ti].pts>=cd.price){G.teams[ti].pts-=cd.price;G.teams[ti].cards.push(cid);}
+  closeOverlay('buyModal');renderGame();
+}
+function useCard(ti,idx){
+  if(G.phase!=='pick'&&G.phase!=='bid')return;
+  const cid=G.teams[ti].cards[idx];
+  if(!G.activeCards.includes(cid))G.activeCards.push(cid);
+  G.teams[ti].cards.splice(idx,1);
+  renderGame();
+}
+
+// ══ BOMB ══
+function openBombModal(){
+  bombPasses=0;bombLeft=20;
+  document.getElementById('bomb-passes').textContent=0;
+  document.getElementById('bomb-val').textContent=10;
+  document.getElementById('bomb-cd').textContent=20;
+  clearInterval(bombInt);
+  bombInt=setInterval(()=>{
+    bombLeft--;
+    document.getElementById('bomb-cd').textContent=bombLeft;
+    if(bombLeft<=0){clearInterval(bombInt);bombExplode();}
+  },1000);
+  openOverlay('bombModal');
+}
+function passBomb(){
+  bombPasses++;
+  const val=Math.min(50,10+bombPasses*8);
+  document.getElementById('bomb-passes').textContent=bombPasses;
+  document.getElementById('bomb-val').textContent=val;
+}
+function bombExplode(){
+  clearInterval(bombInt);closeOverlay('bombModal');
+  const loser=G.turn,winner=1-G.turn;
+  const val=Math.min(50,10+bombPasses*8);
+  G.teams[winner].pts+=val;
+  G.teams[loser].pts-=val; // يمكن أن ينزل للسالب
+  document.getElementById('res-icon').textContent='💥';
+  document.getElementById('res-title').textContent=`القنبلة انفجرت على ${G.teams[loser].name}!`;
+  document.getElementById('res-sub').textContent='';
+  document.getElementById('res-detail').innerHTML=
+    `<div class="rd-box win"><div class="rd-name">${G.teams[winner].name}</div><div class="rd-pts">+${val}</div></div>`+
+    `<div class="rd-box lose"><div class="rd-name">${G.teams[loser].name}</div><div class="rd-pts">−${val}</div></div>`;
+  document.getElementById('res-twist').style.display='none';
+  openOverlay('resultModal');renderGame();
+}
+function cancelBomb(){clearInterval(bombInt);closeOverlay('bombModal');}
+
+// ══ WIN ══
+function showWinScreen(ti){
+  if(ti===undefined){ti=G.teams[0].pts>G.teams[1].pts?0:1;}
+  closeOverlay('resultModal');
+  document.getElementById('win-name').textContent='🏆 '+G.teams[ti].name;
+  document.getElementById('win-pts').textContent=G.teams[ti].pts+' نقطة';
+  showPage('winScreen');spawnConfetti();
+}
+function spawnConfetti(){
+  const c=document.getElementById('confLayer');
+  const cols=['#d4a843','#e94560','#0f9b8e','#9b59b6','#3498db','#e67e22'];
+  for(let i=0;i<80;i++){
+    const d=document.createElement('div');
+    const col=cols[i%cols.length];
+    d.style.cssText=`position:fixed;width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;background:${col};left:${Math.random()*100}%;top:-20px;border-radius:${Math.random()>.5?'50%':'2px'};animation:cf${i%4} ${1.5+Math.random()*2}s ${Math.random()*3}s infinite`;
+    c.appendChild(d);
+  }
+  const st=document.createElement('style');
+  st.textContent='@keyframes cf0{to{transform:translateY(110vh) rotate(360deg)}}@keyframes cf1{to{transform:translateY(110vh) rotate(-360deg) translateX(50px)}}@keyframes cf2{to{transform:translateY(110vh) rotate(180deg) translateX(-50px)}}@keyframes cf3{to{transform:translateY(110vh) rotate(90deg) translateX(30px)}}';
+  document.head.appendChild(st);
+}
+
+// ══ OVERLAYS ══
+function openOverlay(id){document.getElementById(id).classList.add('open');}
+function closeOverlay(id){document.getElementById(id).classList.remove('open');}
+
+// ═══════════════════════════════════════
+//  ADMIN PANEL
+// ═══════════════════════════════════════
+function showAP(id){
+  document.querySelectorAll('.admin-page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.anav').forEach(n=>n.classList.remove('active'));
+  const navMap={
+    'ap-control':'anav-control','ap-questions':'anav-questions',
+    'ap-add':'anav-add','ap-scoreboard':'anav-scoreboard','ap-supabase':'anav-supabase'
+  };
+  if(navMap[id])document.getElementById(navMap[id]).classList.add('active');
+  if(id==='ap-questions')renderQBank();
+  if(id==='ap-add')buildCatSelect();
+  if(id==='ap-scoreboard')renderScoreboard();
+  if(id==='ap-control')renderControlPage();
+}
+
+function renderAdmin(){renderControlPage();buildCatSelect();}
+
+function buildCatSelect(){
+  const sel=document.getElementById('af-cat');
+  sel.innerHTML='';
+  CATS.forEach(c=>{sel.innerHTML+=`<option value="${c.id}">${c.icon} ${c.name}</option>`;});
+}
+
+function renderControlPage(){
+  document.getElementById('ac-t1name').textContent=G.teams[0].name;
+  document.getElementById('ac-t2name').textContent=G.teams[1].name;
+  document.getElementById('ac-t1pts').textContent=G.teams[0].pts;
+  document.getElementById('ac-t2pts').textContent=G.teams[1].pts;
+  document.getElementById('ac-timer').textContent=Math.ceil(timerLeft);
+  document.getElementById('ac-timer').className='big-timer'+(timerLeft<=3?' danger':'');
+
+  const cf=document.getElementById('ac-catfilters');
+  cf.innerHTML='<button class="qf-btn active" onclick="filterAcCat(\'all\',this)">الكل</button>';
+  CATS.forEach(c=>{cf.innerHTML+=`<button class="qf-btn" onclick="filterAcCat('${c.id}',this)">${c.icon} ${c.name}</button>`;});
+  filterAcCat('all',cf.firstChild);
+
+  const bc=document.getElementById('ac-board-ctrl');
+  bc.innerHTML='';
+  CATS.slice(0,9).forEach((cat,i)=>{
+    const owned=G.board[i];
+    const col=owned===1?'var(--r)':owned===2?'var(--g)':'rgba(255,255,255,.1)';
+    bc.innerHTML+=`<div onclick="cycleCell(${i})" style="background:${col};border-radius:8px;padding:7px;text-align:center;cursor:pointer;font-size:11px;font-weight:700;transition:.2s">${cat.icon}<br>${owned===1?G.teams[0].name:owned===2?G.teams[1].name:'فارغ'}</div>`;
+  });
+}
+
+function filterAcCat(catId,btn){
+  document.querySelectorAll('#ac-catfilters .qf-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const pool=catId==='all'?QUESTIONS:QUESTIONS.filter(q=>q.cat===catId);
+  const grid=document.getElementById('ac-qpick');
+  grid.innerHTML='';
+  pool.forEach(q=>{
+    const cat=CATS.find(c=>c.id===q.cat);
+    grid.innerHTML+=`<div class="pq-card ${q.used?'used-q':''} ${G.selectedAdminQ===q.id?'sel':''}" onclick="selectAdminQ(${q.id})">
+      <div class="pq-text">${q.q}</div>
+      <div class="pq-ans">✅ ${q.a}</div>
+      <span class="diff-badge ${q.diff==='easy'?'de':q.diff==='med'?'dm':'dh'}">${q.diff==='easy'?'سهل':q.diff==='med'?'متوسط':'صعب'}</span>
+      ${cat?`<span style="font-size:11px;color:${cat.color};margin-right:6px">${cat.icon}</span>`:''}
+    </div>`;
+  });
+}
+
+function selectAdminQ(id){
+  G.selectedAdminQ=id;
+  const q=QUESTIONS.find(x=>x.id===id);
+  const box=document.getElementById('ac-selected-q');
+  box.style.display=q?'block':'none';
+  if(q){
+    document.getElementById('ac-q-text').textContent=q.q;
+    document.getElementById('ac-q-ans').textContent='الجواب: '+q.a;
+  }
+  renderControlPage();
+}
+
+// markCorrect من لوحة التحكم — يختار الفريق الفائز
+function markCorrect(winner){
+  if(!G.selectedAdminQ)return;
+  const q=QUESTIONS.find(x=>x.id===G.selectedAdminQ);
+  if(q)q.used=true;
+  const loser=1-winner;
+  const wBid=G.bids[winner]||10;
+  const lBid=G.bids[loser]||10;
+  G.teams[winner].pts+=wBid;
+  G.teams[loser].pts-=lBid;
+  if(G.selectedCell>=0)G.board[G.selectedCell]=winner+1;
+  G.selectedAdminQ=null;
+  document.getElementById('ac-selected-q').style.display='none';
+  renderControlPage();renderGame();
+}
+
+function markUsed(){
+  if(!G.selectedAdminQ)return;
+  const q=QUESTIONS.find(x=>x.id===G.selectedAdminQ);
+  if(q)q.used=true;
+  G.selectedAdminQ=null;
+  document.getElementById('ac-selected-q').style.display='none';
+  renderControlPage();
+}
+
+// TIMER
+function startTimer(){
+  clearInterval(timerInt);
+  timerInt=setInterval(()=>{
+    timerLeft--;
+    document.getElementById('ac-timer').textContent=timerLeft;
+    document.getElementById('ac-timer').className='big-timer'+(timerLeft<=3?' danger':'');
+    if(timerLeft<=0)clearInterval(timerInt);
+  },1000);
+}
+function stopTimer(){clearInterval(timerInt);}
+function resetTimer(){
+  clearInterval(timerInt);
+  timerLeft=G.answerTime;
+  document.getElementById('ac-timer').textContent=timerLeft;
+  document.getElementById('ac-timer').className='big-timer';
+}
+function setTimerVal(v){
+  clearInterval(timerInt);
+  timerLeft=v;
+  document.getElementById('ac-timer').textContent=v;
+  document.getElementById('ac-timer').className='big-timer';
+}
+
+// POINTS
+function adjPts(ti,delta){
+  G.teams[ti].pts+=delta; // بدون حد أدنى — يسمح بالسالب
+  document.getElementById('ac-t1pts').textContent=G.teams[0].pts;
+  document.getElementById('ac-t2pts').textContent=G.teams[1].pts;
+  renderGame();
+}
+
+// BOARD
+function cycleCell(i){G.board[i]=(G.board[i]+1)%3;renderControlPage();renderGame();}
+function resetBoard(){G.board=Array(9).fill(0);renderControlPage();renderGame();}
+
+// MISC
+function switchTurn(){G.turn=1-G.turn;renderGame();renderControlPage();}
+function triggerBomb(){backToGame();openBombModal();}
+
+function openCardPicker(ti){
+  G.pendingCardGrant=ti;
+  document.getElementById('cp-title').textContent=`منح كرت لـ ${G.teams[ti].name}`;
+  const list=document.getElementById('cp-list');
+  list.innerHTML='';
+  CARD_DEFS.forEach(cd=>{
+    list.innerHTML+=`<div onclick="grantCard('${cd.id}')" style="background:#080f1a;border-radius:10px;padding:14px;cursor:pointer;text-align:center;border:1px solid rgba(255,255,255,.06);transition:.2s" onmouseover="this.style.borderColor='rgba(212,168,67,.4)'" onmouseout="this.style.borderColor='rgba(255,255,255,.06)'">
+      <div style="font-size:28px;margin-bottom:6px">${cd.icon}</div>
+      <div style="font-size:13px;font-weight:700">${cd.name}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:3px">${cd.desc}</div>
+    </div>`;
+  });
+  openOverlay('cardPickModal');
+}
+function grantCard(cid){
+  if(G.pendingCardGrant>=0)G.teams[G.pendingCardGrant].cards.push(cid);
+  closeOverlay('cardPickModal');renderGame();
+}
+
+// ── Q BANK ──
+let qbFilter='all';
+function renderQBank(){
+  const pool=qbFilter==='all'?QUESTIONS:QUESTIONS.filter(q=>q.cat===qbFilter);
+  document.getElementById('qb-count').textContent=pool.length;
+  const qf=document.getElementById('qb-filters');
+  qf.innerHTML=`<button class="qf-btn ${qbFilter==='all'?'active':''}" onclick="setQbFilter('all')">الكل (${QUESTIONS.length})</button>`;
+  CATS.forEach(c=>{
+    const n=QUESTIONS.filter(q=>q.cat===c.id).length;
+    qf.innerHTML+=`<button class="qf-btn ${qbFilter===c.id?'active':''}" onclick="setQbFilter('${c.id}')">${c.icon} ${c.name} (${n})</button>`;
+  });
+  const tb=document.getElementById('qb-tbody');
+  tb.innerHTML='';
+  pool.forEach(q=>{
+    const cat=CATS.find(c=>c.id===q.cat);
+    tb.innerHTML+=`<tr ${q.used?'style="opacity:.4"':''}>
+      <td>${q.q}${q.hint?`<div style="font-size:11px;color:var(--muted);margin-top:3px">💡 ${q.hint}</div>`:''}</td>
+      <td style="color:var(--g);font-weight:600">${q.a}</td>
+      <td>${cat?`<span style="color:${cat.color}">${cat.icon} ${cat.name}</span>`:''}</td>
+      <td><span class="diff-badge ${q.diff==='easy'?'de':q.diff==='med'?'dm':'dh'}">${q.diff==='easy'?'سهل':q.diff==='med'?'متوسط':'صعب'}</span></td>
+      <td>
+        <button class="edit-btn" onclick="editQ(${q.id})">تعديل</button>
+        <button class="del-btn" onclick="deleteQ(${q.id})">حذف</button>
+      </td>
+    </tr>`;
+  });
+}
+function setQbFilter(f){qbFilter=f;renderQBank();}
+function deleteQ(id){
+  if(!confirm('حذف هذا السؤال؟'))return;
+  QUESTIONS=QUESTIONS.filter(q=>q.id!==id);renderQBank();
+}
+function editQ(id){
+  const q=QUESTIONS.find(x=>x.id===id);
+  if(!q)return;
+  showAP('ap-add');
+  document.getElementById('af-editid').value=id;
+  document.getElementById('af-q').value=q.q;
+  document.getElementById('af-a').value=q.a;
+  document.getElementById('af-hint').value=q.hint||'';
+  document.getElementById('af-diff').value=q.diff;
+  buildCatSelect();
+  document.getElementById('af-cat').value=q.cat;
+}
+
+// ── ADD QUESTION ──
+function clearAddForm(){
+  ['af-editid','af-q','af-a','af-hint'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('af-diff').value='med';
+}
+function saveQuestion(){
+  const q=document.getElementById('af-q').value.trim();
+  const a=document.getElementById('af-a').value.trim();
+  if(!q||!a){alert('السؤال والجواب مطلوبان');return;}
+  const cat=document.getElementById('af-cat').value;
+  const diff=document.getElementById('af-diff').value;
+  const hint=document.getElementById('af-hint').value.trim();
+  const editId=parseInt(document.getElementById('af-editid').value)||0;
+  if(editId){
+    const idx=QUESTIONS.findIndex(x=>x.id===editId);
+    if(idx>=0)QUESTIONS[idx]={...QUESTIONS[idx],q,a,cat,diff,hint};
+  } else {
+    QUESTIONS.push({id:nextId++,cat,q,a,diff,hint,used:false});
+  }
+  clearAddForm();showAP('ap-questions');
+}
+
+// ── SCOREBOARD ──
+function renderScoreboard(){
+  document.getElementById('sb-t1name').textContent=G.teams[0].name;
+  document.getElementById('sb-t2name').textContent=G.teams[1].name;
+  document.getElementById('sb-t1pts').textContent=G.teams[0].pts;
+  document.getElementById('sb-t2pts').textContent=G.teams[1].pts;
+  const log=document.getElementById('sb-log');
+  if(G.log.length===0){log.textContent='لا توجد جولات بعد.';return;}
+  log.innerHTML='';
+  G.log.slice().reverse().forEach(r=>{
+    log.innerHTML+=`<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04);display:flex;justify-content:space-between;align-items:center">
+      <span>جولة ${r.round} — ${r.cat}</span>
+      <span style="display:flex;gap:10px">
+        <span style="color:var(--g);font-weight:700">+${r.wBid} ${r.w}</span>
+        <span style="color:var(--r);font-weight:700">−${r.lBid} ${r.l}</span>
+      </span>
+    </div>`;
+  });
+}
+
+// ═══════════════════════════════════════
+//  SUPABASE
+// ═══════════════════════════════════════
+function initSupabase(){
+  try{
+    sb=supabase.createClient(SB_URL,SB_KEY);
+    updateSbStatus(true);
+    // تحميل الأسئلة تلقائياً إذا وُجدت في Supabase
+    loadQuestionsFromSupabase(true);
+  }catch(e){
+    updateSbStatus(false);
+    console.error('Supabase init error:',e);
+  }
+}
+
+function updateSbStatus(ok){
+  const dot=document.getElementById('setup-sb-dot');
+  const txt=document.getElementById('setup-sb-txt');
+  if(dot)dot.className='sb-dot '+(ok?'connected':'error');
+  if(txt)txt.textContent='Supabase: '+(ok?'متصل ✅':'خطأ في الاتصال');
+}
+
+function showSbMsg(id,msg,type){
+  const el=document.getElementById(id);if(!el)return;
+  el.textContent=msg;el.className='sb-msg '+type;
+  setTimeout(()=>{el.className='sb-msg';el.textContent='';},5000);
+}
+
+async function syncQuestionsToSupabase(){
+  if(!sb){showSbMsg('sb-sync-msg','❌ Supabase غير متصل','err');return;}
+  showSbMsg('sb-sync-msg','⏳ جاري الرفع...','ok');
+  const rows=QUESTIONS.map(q=>({cat:q.cat,q:q.q,a:q.a,diff:q.diff,hint:q.hint||'',used:q.used}));
+  await sb.from('questions').delete().neq('id',0);
+  const{error}=await sb.from('questions').insert(rows);
+  if(error)showSbMsg('sb-sync-msg','❌ '+error.message,'err');
+  else showSbMsg('sb-sync-msg','✅ تم رفع '+rows.length+' سؤال بنجاح!','ok');
+}
+
+async function loadQuestionsFromSupabase(silent=false){
+  if(!sb){if(!silent)showSbMsg('sb-sync-msg','❌ Supabase غير متصل','err');return;}
+  if(!silent)showSbMsg('sb-sync-msg','⏳ جاري التحميل...','ok');
+  const{data,error}=await sb.from('questions').select('*').order('id');
+  if(error){if(!silent)showSbMsg('sb-sync-msg','❌ '+error.message,'err');return;}
+  if(data&&data.length>0){
+    QUESTIONS=data.map(r=>({id:r.id,cat:r.cat,q:r.q,a:r.a,diff:r.diff||'med',hint:r.hint||'',used:r.used||false}));
+    nextId=Math.max(...QUESTIONS.map(q=>q.id))+1;
+    if(!silent)showSbMsg('sb-sync-msg','✅ تم تحميل '+data.length+' سؤال','ok');
+    renderQBank();
+  } else {
+    if(!silent)showSbMsg('sb-sync-msg','⚠️ الجدول فارغ — يمكنك رفع الأسئلة','ok');
+  }
+}
+
+async function clearSupabaseTable(){
+  if(!sb||!confirm('هل تريد مسح جميع الأسئلة من Supabase؟'))return;
+  const{error}=await sb.from('questions').delete().neq('id',0);
+  if(error)showSbMsg('sb-sync-msg','❌ '+error.message,'err');
+  else showSbMsg('sb-sync-msg','✅ تم مسح الجدول','ok');
+}
+
+// ═══════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════
+buildCatSelect();
+initSupabase();
+</script>
+</body>
+</html>
